@@ -65,6 +65,8 @@ On tire sur une éprouvette normalisée jusqu'à la rupture. On en tire :
 
 > À retenir : Rp0,2 est la contrainte qui laisse **0,2 % de déformation permanente**. On l'utilise quand il n'y a pas de palier net (aluminium, inox).
 
+[[simu:traction]]
+
 ## Essais de dureté
 On enfonce un pénétrateur et on mesure l'empreinte.
 | Essai | Pénétrateur | Usage |

@@ -92,6 +92,7 @@
       let m;
       if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { out.push({ type: m[1].length === 3 ? "h3" : "h2", text: m[2] }); i++; continue; }
       if ((m = t.match(/^\$\$(.*?)\$\$\s*(.*)$/))) { out.push({ type: "formule", text: m[1].trim(), apres: m[2] }); i++; continue; }
+      if ((m = t.match(/^\[\[simu:([\w-]+)\]\]$/i))) { out.push({ type: "simu", nom: m[1].toLowerCase(), text: "" }); i++; continue; }
       if ((m = t.match(/^\[\[(schema:[\w-]+|image\s*\d+)\s*(?:\|(.*))?\]\]$/i))) { out.push({ type: "figure", ref: m[1].replace(/\s+/g, " ").toLowerCase(), text: (m[2] || "").trim() }); i++; continue; }
       if (t.startsWith(">")) {
         let lignes = [];
@@ -141,6 +142,7 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/==(.+?)==/g, '<span class="hl">$1</span>')
       .replace(/\$\$(.+?)\$\$/g, "<code>$1</code>")
+      .replace(/\[\?\s*(.+?)\s*\?\]/g, '<span class="doute" title="Lecture incertaine">$1</span>')
       .replace(/\n/g, "<br>")
       .replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
   }
@@ -161,6 +163,7 @@
           else { const n = parseInt(b.ref.replace(/\D/g, ""), 10) - 1; const src = (c.images || [])[n]; if (src) img = `<img src="${esc(src)}" alt="" loading="lazy">`; }
           return img ? `<figure${d}>${img}${b.text ? `<figcaption>${esc(b.text)}</figcaption>` : ""}</figure>` : "";
         }
+        case "simu": return `<div class="simu" data-simu="${esc(b.nom)}"${d}></div>`;
         default: return `<p${d}>${enLigne(b.text)}</p>`;
       }
     }).join("");
@@ -205,6 +208,15 @@
   addEventListener("hashchange", route);
   $$("#tabs button").forEach((b) => b.onclick = () => go(b.dataset.tab === "accueil" ? "#/cours" : "#/" + b.dataset.tab));
 
+  // Visionneuse plein écran (zoom en touchant l'image), pour comparer le texte avec la page d'origine.
+  function voirImage(src) {
+    const v = document.createElement("div"); v.className = "visio";
+    v.innerHTML = `<div class="visio-bar"><button type="button" class="btn small" data-z>Zoom</button><button type="button" class="btn small" data-x>Fermer</button></div><div class="visio-img"><img src="${esc(src)}" alt=""></div>`;
+    document.body.append(v);
+    const im = $("img", v), z = () => im.classList.toggle("zoom");
+    $("[data-z]", v).onclick = z; im.onclick = z;
+    $("[data-x]", v).onclick = () => v.remove();
+  }
   function toast(msg, ms = 2600) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t);
     setTimeout(() => t.remove(), ms);
@@ -226,8 +238,23 @@
     const rec = LS.get("recents", []).map(trouve).filter(Boolean).slice(0, 3);
     $("#recents").innerHTML = rec.length ? `<div class="section-t">Revus récemment</div><div class="list">${rec.map(ligneCours).join("")}</div>` : "";
     lieCours($("#recents"));
+    // Pour réviser : un exercice tiré au sort, et les cours qui ont des schémas qu'on peut manipuler.
+    const exos = [], interactifs = [];
+    for (const c of tous) {
+      const bs = blocs(c.contenu);
+      bs.forEach((b, i) => { if (b.type === "exo") exos.push([c.id, i]); });
+      if (bs.some((b) => b.type === "simu")) interactifs.push(c);
+    }
+    $("#decouvre").innerHTML = exos.length || interactifs.length ? `<div class="tuiles">
+      ${exos.length ? `<button class="tuile" id="t-hasard"><b>Un exercice au hasard</b><span>${exos.length} exercices pour réviser</span></button>` : ""}
+      ${interactifs.length ? `<button class="tuile" id="t-simu"><b>Schémas à manipuler</b><span>${interactifs.length} cours interactifs</span></button>` : ""}
+    </div><div class="list hidden" id="l-simu">${interactifs.map(ligneCours).join("")}</div>` : "";
+    const th = $("#t-hasard"), ts = $("#t-simu");
+    if (th) th.onclick = () => { const [id, i] = exos[Math.floor(Math.random() * exos.length)]; go("#/c/" + encodeURIComponent(id) + "/e" + i); };
+    if (ts) ts.onclick = () => $("#l-simu").classList.toggle("hidden");
+    lieCours($("#decouvre"));
   }
-  const ligneCours = (c) => `<button class="row" data-c="${esc(c.id)}"><span class="dot" style="background:${teinte(c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(c.titre)}${c.exemple ? '<span class="badge">Exemple</span>' : ""}</span><span class="s">${esc(c.matiere)} · ${esc(c.categorie)}</span></span><span class="chev">›</span></button>`;
+  const ligneCours = (c) => `<button class="row" data-c="${esc(c.id)}"><span class="dot" style="background:${teinte(c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(c.titre)}${c.exemple ? '<span class="badge">Bibliothèque</span>' : ""}</span><span class="s">${esc(c.matiere)} · ${esc(c.categorie)}</span></span><span class="chev">›</span></button>`;
   const lieCours = (el) => $$("[data-c]", el).forEach((b) => b.onclick = () => go("#/c/" + encodeURIComponent(b.dataset.c)));
   $("#fake-search").onclick = () => { go("#/chercher"); setTimeout(() => $("#q").focus(), 50); };
 
@@ -252,21 +279,22 @@
     const [bloc, q] = (cible || "").split("~");
     v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button>
       <article class="cours card">
-        <div class="crumbs"><span style="color:${teinte(c.matiere)}">●</span> ${esc(c.matiere)} › ${esc(c.categorie)}${c.exemple ? '<span class="badge">Exemple</span>' : ""}</div>
+        <div class="crumbs"><span style="color:${teinte(c.matiere)}">●</span> ${esc(c.matiere)} › ${esc(c.categorie)}${c.exemple ? '<span class="badge">Bibliothèque</span>' : ""}</div>
         <h1>${esc(c.titre)}</h1>
         <div id="corps">${htmlCours(c)}</div>
         ${(c.images || []).length ? `<h2>Pages d'origine</h2><div class="thumbs">${c.images.map((s, k) => `<div><img src="${esc(s)}" data-k="${k}" alt=""><small>image ${k + 1}</small></div>`).join("")}</div>` : ""}
       </article>
-      ${c.exemple ? `<p class="help" style="text-align:center">Cours d'exemple : tu peux le masquer dans Mon compte.</p>` : `<div class="actions">
+      ${c.exemple ? `<p class="help" style="text-align:center">Cours de la bibliothèque Mach 1 : tu peux la masquer dans Mon compte.</p>` : `<div class="actions">
         <button class="btn small" id="c-modif">Modifier</button>
         <button class="btn small" id="c-exos">Ajouter des exos (IA)</button>
         <button class="btn small danger" id="c-suppr">Supprimer</button></div>`}`;
     $$(".exo .voir", v).forEach((b) => b.onclick = () => { b.nextElementSibling.classList.toggle("hidden"); b.textContent = b.nextElementSibling.classList.contains("hidden") ? "Voir la réponse" : "Cacher la réponse"; });
-    $$(".thumbs img", v).forEach((im) => im.onclick = () => window.open(im.src, "_blank"));
+    $$(".thumbs img", v).forEach((im) => im.onclick = () => voirImage(im.src));
+    if (window.Simu) Simu.monte($("#corps", v));
     if (q) marque($("#corps", v), termesDe(q));
     if (bloc !== undefined && bloc !== "") {
-      const el = $(`[data-b="${bloc}"]`, v);
-      if (el) { const r = el.querySelector(".r"); if (r) r.classList.remove("hidden"); setTimeout(() => { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); }, 60); }
+      const quiz = bloc.startsWith("e"), el = $(`[data-b="${bloc.replace(/^e/, "")}"]`, v);
+      if (el) { const r = el.querySelector(".r"); if (r && !quiz) r.classList.remove("hidden"); setTimeout(() => { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); }, 60); }
     }
     if (!c.exemple) {
       $("#c-modif").onclick = () => { ouvreEditeur({ ...c }); go("#/ajouter"); };
@@ -463,7 +491,8 @@ ${c.contenu.slice(0, 24000)}`);
   }
   function imagesEditeur() {
     const im = editeur.images || [];
-    $("#e-imgs").innerHTML = im.length ? `<label class="f">Images jointes (affichées dans le cours avec [[image 1]], [[image 2]]…)</label><div class="thumbs">${im.map((s, k) => `<div><img src="${esc(s)}" alt=""><button type="button" data-k="${k}" aria-label="Retirer">×</button><small>image ${k + 1}</small></div>`).join("")}</div>` : "";
+    $("#e-imgs").innerHTML = im.length ? `<label class="f">Pages et images jointes : touche-les pour comparer avec le texte</label><div class="thumbs">${im.map((s, k) => `<div><img src="${esc(s)}" alt=""><button type="button" data-k="${k}" aria-label="Retirer">×</button><small>image ${k + 1}</small></div>`).join("")}</div>` : "";
+    $$("#e-imgs img").forEach((im) => im.onclick = () => voirImage(im.src));
     $$("#e-imgs button").forEach((b) => b.onclick = () => { if (confirm("Retirer cette image ?")) { editeur.images.splice(+b.dataset.k, 1); imagesEditeur(); } });
   }
   function fermeEditeur(sansQuestion) {
@@ -518,40 +547,57 @@ ${txt}`);
     } catch (e) { toast(e.message, 4000); }
     attente("");
   }
+  // Lecture des pages : une page par appel, en haute définition, avec une consigne faite pour l'écriture manuscrite.
+  const CONSIGNE_MANUSCRIT = `C'est une page d'un cours de génie mécanique, souvent ÉCRITE À LA MAIN (notes d'élève ingénieur ou de technicien).
+Recopie fidèlement TOUT ce qui est écrit, dans l'ordre de lecture, sans rien inventer, résumer ni corriger le fond.
+Pour bien lire l'écriture manuscrite :
+- appuie-toi sur le sens de la phrase et le vocabulaire de la mécanique (contrainte, moment fléchissant, effort tranchant, liaison pivot, roulement, couple, débit, pression, enthalpie, module d'Young, limite élastique, tolérance, ajustement, usinage…) ;
+- symboles fréquents : σ τ ε Δ δ ω ρ μ η λ φ θ α β π Σ ∫ √ ≈ ≤ ≥ ≠ → ⇒ ∞ ° ² ³, indices (Re, Rm, Mf, Mt, Igz, I0, Fx, Vc), unités (N, N·m, MPa, GPa, bar, Pa, kW, tr/min, m/s, °C, K, J, W) ;
+- abréviations courantes : « cad » = c'est-à-dire, « ds » = dans, « pr » = pour, « qd » = quand, « tjrs » = toujours, « cste » = constante : écris-les en entier ;
+- les flèches ⇒ ou → restent des flèches ; les fractions s'écrivent a / b ;
+- si un mot ou une valeur reste vraiment illisible, écris ta meilleure lecture entre [? et ?], par exemple [?moment?]. N'en abuse pas.
+Mise en forme : ce qui est souligné, encadré, écrit en couleur ou surligné sur la feuille → ==surligné== ; les titres soulignés → ## titre ; les mots importants → **gras**.
+Un schéma, un dessin, une courbe ou un tableau dessiné : décris-le en une ligne [[image NUM|description courte du schéma]] à l'endroit où il est, puis recopie les valeurs ou légendes lisibles.`;
   async function lisImages(imgs, debutNum) {
-    // Par paquets de 4 images, pour rester sous les limites de l'IA.
-    for (let k = 0; k < imgs.length; k += 4) {
-      const lot = imgs.slice(k, k + 4);
-      attente(imgs.length > 4 ? `L'IA lit les pages ${k + 1} à ${k + lot.length} sur ${imgs.length}…` : "L'IA lit ta page…");
-      const t = await ia(`Ces ${lot.length} image(s) sont des pages d'un cours de génie mécanique (papier, manuscrit ou imprimé), dans l'ordre. Recopie fidèlement TOUT le texte, sans rien inventer ni résumer. Les passages en gras, soulignés, surlignés ou encadrés doivent être rendus avec **gras** ou ==surligné==.
-Quand une page contient un schéma, un dessin ou un graphique, écris à cet endroit une ligne [[image N|courte description du schéma]] où N est le numéro de l'image (la première de ce lot porte le numéro ${debutNum + k}).
-${k > 0 ? "C'est la suite du même cours : donne quand même les 3 lignes d'en-tête puis --- puis la suite du texte." : ""}
-${CONSIGNE}`, lot);
-      appliqueIA(t, false);
+    const echecs = [];
+    for (let k = 0; k < imgs.length; k++) {
+      attente(imgs.length > 1 ? `L'IA lit la page ${k + 1} sur ${imgs.length}…` : "L'IA lit ta page…");
+      try {
+        let t;
+        try { t = await ia(`${CONSIGNE_MANUSCRIT.replace("NUM", debutNum + k)}\n${k > 0 ? "C'est la suite du même cours : donne quand même les 3 lignes d'en-tête puis --- puis la suite du texte.\n" : ""}${CONSIGNE}`, [imgs[k]]); }
+        catch (e) { t = await ia(`${CONSIGNE_MANUSCRIT.replace("NUM", debutNum + k)}\n${CONSIGNE}`, [imgs[k]]); } // un second essai si l'IA a calé
+        appliqueIA(t, false);
+      } catch (e) { echecs.push(k + 1); }
     }
+    if (echecs.length) toast(`Page${echecs.length > 1 ? "s" : ""} ${echecs.join(", ")} non lue${echecs.length > 1 ? "s" : ""} : réessaie avec une photo plus nette.`, 5000);
+    const doutes = ($("#e-txt").value.match(/\[\?/g) || []).length;
+    if (doutes) toast(`${doutes} passage${doutes > 1 ? "s" : ""} à vérifier, marqué${doutes > 1 ? "s" : ""} [? … ?]. Touche une photo pour comparer.`, 5500);
+    return echecs.length;
   }
-  async function compresse(source, max = 1400, q = 0.72) {
+  async function compresse(source, max = 1400, q = 0.72, net = false) {
     const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = typeof source === "string" ? source : URL.createObjectURL(source); });
     const r = Math.min(1, max / Math.max(img.width, img.height));
     const cv = document.createElement("canvas"); cv.width = Math.round(img.width * r); cv.height = Math.round(img.height * r);
-    const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(img, 0, 0, cv.width, cv.height);
+    const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
+    if (net) x.filter = "contrast(1.2) brightness(1.05)"; // encre plus lisible pour l'IA
+    x.drawImage(img, 0, 0, cv.width, cv.height);
     return cv.toDataURL("image/jpeg", q);
   }
   $("#add-texte").onclick = () => { ouvreEditeur(nouveau()); setTimeout(() => $("#e-titre").focus(), 50); };
   $("#add-photo").onclick = () => $("#file-photo").click();
   $("#add-pdf").onclick = () => $("#file-pdf").click();
   $("#file-photo").onchange = async (e) => {
-    const fs = Array.from(e.target.files || []).slice(0, 12); e.target.value = "";
+    const fs = Array.from(e.target.files || []).slice(0, 20); e.target.value = "";
     if (!fs.length) return;
     if (!editeur) ouvreEditeur(nouveau());
     attente("Préparation des photos…");
     try {
-      const imgs = [];
-      for (const f of fs) imgs.push(await compresse(f));
+      const pourIA = [], aGarder = [];
+      for (const f of fs) { pourIA.push(await compresse(f, 2200, 0.88, true)); aGarder.push(await compresse(f, 1400, 0.72)); }
       const debut = editeur.images.length + 1;
-      editeur.images.push(...imgs.map((s) => s)); imagesEditeur();
-      await lisImages(imgs, debut);
-      toast("Pages lues. Relis le texte puis enregistre.");
+      editeur.images.push(...aGarder); imagesEditeur();
+      const ko = await lisImages(pourIA, debut);
+      if (ko < fs.length) toast("Pages lues. Compare avec les photos puis enregistre.");
     } catch (err) { toast(err.message || "Impossible de lire ces photos", 4000); }
     attente("");
   };
@@ -585,18 +631,19 @@ ${CONSIGNE}`, lot);
         else toast("Texte du PDF récupéré. Il est long : tu peux le relire et l'enregistrer tel quel.", 4500);
       } else {
         // PDF scanné (des images) : on photographie chaque page et l'IA la lit.
-        const n = Math.min(pdf.numPages, 12), imgs = [];
+        const n = Math.min(pdf.numPages, 20), imgs = [];
         for (let p = 1; p <= n; p++) {
           attente(`Préparation de la page ${p} sur ${n}…`);
-          const page = await pdf.getPage(p), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / Math.max(vp0.width, vp0.height)) });
+          const page = await pdf.getPage(p), vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(3, 2200 / Math.max(vp0.width, vp0.height)) });
           const cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height;
           await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-          imgs.push(await compresse(cv.toDataURL("image/jpeg", 0.85)));
+          imgs.push(cv.toDataURL("image/jpeg", 0.88));
         }
         const debut = editeur.images.length + 1;
-        editeur.images.push(...imgs); imagesEditeur();
+        for (const im of imgs) editeur.images.push(await compresse(im, 1400, 0.72));
+        imagesEditeur();
         await lisImages(imgs, debut);
-        if (pdf.numPages > 12) toast("Seules les 12 premières pages ont été lues : ajoute la suite dans un autre cours.", 5000);
+        if (pdf.numPages > 20) toast("Seules les 20 premières pages ont été lues : ajoute la suite dans un autre cours.", 5000);
         else toast("PDF lu. Relis le texte puis enregistre.");
       }
     } catch (err) { toast(err.message || "Impossible de lire ce PDF", 4000); }

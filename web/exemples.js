@@ -51,6 +51,8 @@ On en tire l'allongement : $$ ΔL = N · L0 / (E · S) $$
 
 [[schema:courbe-traction|Essai de traction : zone élastique jusqu'à Re, puis zone plastique jusqu'à Rm]]
 
+[[simu:traction]]
+
 ## Condition de résistance
 On vérifie que la contrainte reste sous la **résistance pratique** :
 $$ σ ≤ Rpe = Re / s $$
@@ -211,6 +213,8 @@ $$ i = N2 / N1 = Z1 / Z2 = d1 / d2 $$
 - Si Z2 > Z1, la sortie tourne **moins vite** mais avec **plus de couple** : c'est un réducteur.
 
 > À retenir : ==la vitesse et le couple varient en sens inverse==. Si on divise la vitesse par 3, on multiplie le couple par 3 (aux pertes près).
+
+[[simu:engrenages]]
 
 ## Puissance et couple
 $$ P = C · ω   avec   ω = 2π · N / 60 $$
