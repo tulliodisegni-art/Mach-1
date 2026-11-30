@@ -9,7 +9,7 @@ Appli web installable (PWA) pour retrouver vite ses cours de génie mécanique s
 - Six cours d'exemple (`web/exemples.js`), masquables dans Mon compte.
 
 ## Installer
-Ouvrir https://tulliodisegni-art.github.io/Mach/ dans Safari (iPhone) → Partager → « Sur l'écran d'accueil ». Sur Android : Chrome → menu → « Installer l'application ».
+Ouvrir https://tulliodisegni-art.github.io/Mach-1/ dans Safari (iPhone) → Partager → « Sur l'écran d'accueil ». Sur Android : Chrome → menu → « Installer l'application ».
 
 ## Développement
 `web/` est le site (index.html, app.js, app.css, exemples.js, sw.js). `python scripts/build.py` construit `_site/`, publié par GitHub Pages à chaque push sur `main`.
