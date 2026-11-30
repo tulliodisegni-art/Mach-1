@@ -205,3 +205,41 @@ input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webki
 .tuile:nth-child(2) { background: var(--key); }
 #l-simu { margin-top: 10px; }
 .cours a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Au tableau : schéma calculé, construit pas à pas */
+.tb { margin: 16px 0; border: 1.5px solid var(--key); border-radius: var(--radius); padding: 12px; background: var(--card); }
+.tb-t { font-weight: 750; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.tb .simu-tag { background: var(--key-ink); }
+.tb-svg { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 12px; }
+.tb-l { opacity: 0; transition: opacity .6s ease; }
+.tb-l.tb-on { opacity: 1; }
+.tb-l .trace { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s ease .2s; }
+.tb-l.tb-on .trace { stroke-dashoffset: 0; }
+.tb-pas { margin-top: 10px; }
+.tb-phrase { min-height: 3.2em; margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; }
+.tb-nav { display: flex; align-items: center; gap: 8px; }
+.tb-nav .tb-n { flex: 1; text-align: center; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tb-go { margin-top: 10px; width: 100%; }
+
+/* Formules clés */
+.fx-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.fx { border: 0; text-align: left; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.fx-f { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 18px; color: var(--key-ink); overflow-wrap: anywhere; }
+.fx-s { font-size: 13px; color: var(--muted); }
+
+/* Cartes de rappel */
+.rp-barre { height: 6px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 4px 0 16px; }
+.rp-barre span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.rp-carte { position: relative; min-height: 300px; perspective: 1200px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .2s, opacity .2s; }
+.rp-face { position: absolute; inset: 0; background: var(--card); border-radius: 22px; box-shadow: 0 8px 28px rgba(80, 50, 20, .12); padding: 22px 20px; display: flex; flex-direction: column; gap: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s ease; overflow: auto; }
+.rp-face small { color: var(--muted); font-size: 12.5px; }
+.rp-txt { font-size: 19px; line-height: 1.45; display: block; margin: auto 0; }
+.rp-r { transform: rotateY(180deg); background: var(--tip); }
+.rp-carte.retournee .rp-q { transform: rotateY(-180deg); }
+.rp-carte.retournee .rp-r { transform: rotateY(0); }
+.rp-aide { color: var(--muted); font-size: 12.5px; text-align: center; }
+.rp-carte.part-d { transform: translateX(120%) rotate(12deg); opacity: 0; }
+.rp-carte.part-g { transform: translateX(-120%) rotate(-12deg); opacity: 0; }
+.rp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.rp-voir { margin: 12px auto 0; display: block; }
+.tuiles .tuile:nth-child(3) { background: var(--tip); }

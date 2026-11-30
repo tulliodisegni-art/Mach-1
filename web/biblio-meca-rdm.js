@@ -304,6 +304,10 @@ On trace l'effort tranchant **T** et le moment fléchissant **Mf** le long de la
 
 [[simu:poutre]]
 
+### Au tableau : un camion sur un pont
+Un pont de 20 m posé sur deux appuis. Un camion s'arrête avec l'essieu avant (60 kN) à 8 m et l'essieu arrière (140 kN) à 12 m. Touche « Explique-moi pas à pas ».
+[[tableau {"type":"poutre","titre":"Camion sur un pont de 20 m","L":20,"unite_L":"m","unite_F":"kN","appuis":"simples","charges":[{"x":8,"F":60,"nom":"avant"},{"x":12,"F":140,"nom":"arrière"}]}]]
+
 ## Cas classiques à connaître
 | Cas | Mf max | Flèche max |
 |---|---|---|

@@ -92,6 +92,7 @@
       let m;
       if ((m = t.match(/^(#{1,3})\s+(.*)$/))) { out.push({ type: m[1].length === 3 ? "h3" : "h2", text: m[2] }); i++; continue; }
       if ((m = t.match(/^\$\$(.*?)\$\$\s*(.*)$/))) { out.push({ type: "formule", text: m[1].trim(), apres: m[2] }); i++; continue; }
+      if ((m = t.match(/^\[\[tableau\s+(\{.*\})\s*\]\]$/i))) { const sp = window.Tableau && Tableau.lit(m[1]); if (sp) out.push({ type: "tableau", json: m[1], text: sp.titre || "" }); i++; continue; }
       if ((m = t.match(/^\[\[simu:([\w-]+)\]\]$/i))) { out.push({ type: "simu", nom: m[1].toLowerCase(), text: "" }); i++; continue; }
       if ((m = t.match(/^\[\[(schema:[\w-]+|image\s*\d+)\s*(?:\|(.*))?\]\]$/i))) { out.push({ type: "figure", ref: m[1].replace(/\s+/g, " ").toLowerCase(), text: (m[2] || "").trim() }); i++; continue; }
       if (t.startsWith(">")) {
@@ -164,6 +165,7 @@
           else { const n = parseInt(b.ref.replace(/\D/g, ""), 10) - 1; const src = (c.images || [])[n]; if (src) img = `<img src="${esc(src)}" alt="" loading="lazy">`; }
           return img ? `<figure${d}>${img}${b.text ? `<figcaption>${esc(b.text)}</figcaption>` : ""}</figure>` : "";
         }
+        case "tableau": return `<div class="tb-box" data-tableau="${esc(b.json)}"${d}></div>`;
         case "simu": return `<div class="simu" data-simu="${esc(b.nom)}"${d}></div>`;
         default: return `<p${d}>${enLigne(b.text)}</p>`;
       }
@@ -191,7 +193,7 @@
 
   /* ---------- Navigation ---------- */
   const go = (h) => { if (location.hash !== h) location.hash = h; else route(); };
-  const ongletDe = { accueil: "accueil", matiere: "accueil", cours: "accueil", chercher: "chercher", ajouter: "ajouter" };
+  const ongletDe = { accueil: "accueil", matiere: "accueil", formules: "accueil", rappel: "accueil", cours: "accueil", chercher: "chercher", ajouter: "ajouter" };
   function montre(vue) {
     $$(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + vue));
     $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === ongletDe[vue]));
@@ -200,6 +202,8 @@
     const h = decodeURIComponent(location.hash.slice(1) || "/cours");
     const [, page, arg, arg2] = h.split("/");
     if (page === "m" && arg) { vueMatiere(arg); montre("matiere"); }
+    else if (page === "f" && arg) { vueFormules(arg); montre("formules"); }
+    else if (page === "r" && arg) { vueRappel(arg); montre("rappel"); }
     else if (page === "c" && arg) { vueCours(arg, arg2 || ""); montre("cours"); }
     else if (page === "chercher") { montre("chercher"); }
     else if (page === "ajouter") { montre("ajouter"); if (!editeur) $("#add-choice").classList.remove("hidden"); }
@@ -248,11 +252,13 @@
     }
     $("#decouvre").innerHTML = exos.length || interactifs.length ? `<div class="tuiles">
       ${exos.length ? `<button class="tuile" id="t-hasard"><b>Un exercice au hasard</b><span>${exos.length} exercices pour réviser</span></button>` : ""}
+      ${exos.length ? `<button class="tuile" id="t-cartes"><b>Cartes de rappel</b><span>Question, puis réponse : fais-les défiler</span></button>` : ""}
       ${interactifs.length ? `<button class="tuile" id="t-simu"><b>Schémas à manipuler</b><span>${interactifs.length} cours interactifs</span></button>` : ""}
     </div><div class="list hidden" id="l-simu">${interactifs.map(ligneCours).join("")}</div>` : "";
     const th = $("#t-hasard"), ts = $("#t-simu");
     if (th) th.onclick = () => { const [id, i] = exos[Math.floor(Math.random() * exos.length)]; go("#/c/" + encodeURIComponent(id) + "/e" + i); };
     if (ts) ts.onclick = () => $("#l-simu").classList.toggle("hidden");
+    if ($("#t-cartes")) $("#t-cartes").onclick = () => go("#/r/tout");
     lieCours($("#decouvre"));
   }
   const ligneCours = (c) => `<button class="row" data-c="${esc(c.id)}"><span class="dot" style="background:${teinte(c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(c.titre)}${c.exemple ? '<span class="badge">Bibliothèque</span>' : ""}</span><span class="s">${esc(c.matiere)} · ${esc(c.categorie)}</span></span><span class="chev">›</span></button>`;
@@ -267,8 +273,71 @@
     const cats = Object.keys(parC).sort((a, b) => a.localeCompare(b, "fr"));
     $("#v-matiere").innerHTML = `<button class="back" onclick="history.back()">‹ Matières</button>
       <div class="head"><div><h1>${esc(m)}</h1><p>${cs.length} cours</p></div><span class="dot" style="width:44px;height:44px;border-radius:14px;background:${teinte(m)};color:#fff;display:grid;place-items:center;font-weight:800">${esc(initiales(m))}</span></div>
+      <div class="tuiles">${nbFormules(cs) ? `<button class="tuile" data-h="#/f/${esc(encodeURIComponent(m))}"><b>Formules clés</b><span>${nbFormules(cs)} formules d'un coup d'œil</span></button>` : ""}${nbCartes(cs) ? `<button class="tuile" data-h="#/r/${esc(encodeURIComponent(m))}"><b>Cartes de rappel</b><span>${nbCartes(cs)} questions à faire défiler</span></button>` : ""}</div>
       ${cats.map((k) => `<div class="section-t">${esc(k)}</div><div class="list">${parC[k].sort((a, b) => a.titre.localeCompare(b.titre, "fr")).map(ligneCours).join("")}</div>`).join("") || '<div class="empty">Plus de cours dans cette matière.</div>'}`;
     lieCours($("#v-matiere"));
+    $$("[data-h]", $("#v-matiere")).forEach((b) => b.onclick = () => go(b.dataset.h));
+  }
+  const nbFormules = (cs) => cs.reduce((n, c) => n + blocs(c.contenu).filter((b) => b.type === "formule").length, 0);
+  const nbCartes = (cs) => cs.reduce((n, c) => n + blocs(c.contenu).filter((b) => b.type === "exo" && b.rep).length, 0);
+  const deLaMatiere = (m) => visibles().filter((c) => m === "tout" || c.matiere === m);
+
+  /* ---------- Formules clés d'une matière ---------- */
+  function vueFormules(m) {
+    const cs = deLaMatiere(m).sort((a, b) => a.categorie.localeCompare(b.categorie, "fr") || a.titre.localeCompare(b.titre, "fr"));
+    const parts = cs.map((c) => {
+      const bs = blocs(c.contenu); let section = "";
+      const fs = [];
+      bs.forEach((b, i) => { if (b.type === "h2" || b.type === "h3") section = brut(b.text); if (b.type === "formule") fs.push({ b, i, section }); });
+      return fs.length ? `<div class="section-t">${esc(c.titre)}</div><div class="fx-grille">${fs.map(({ b, i, section }) => `<button class="fx" data-c="${esc(c.id)}" data-b="${i}"><span class="fx-f">${esc(b.text)}</span>${b.apres || section ? `<span class="fx-s">${enLigne(b.apres || section)}</span>` : ""}</button>`).join("")}</div>` : "";
+    }).join("");
+    $("#v-formules").innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button>
+      <div class="head"><div><h1>Formules clés</h1><p>${esc(m === "tout" ? "Toutes les matières" : m)} · touche une formule pour voir son cours</p></div></div>
+      ${parts || '<div class="empty">Pas encore de formule dans cette matière.<br>Dans un cours, écris une formule seule sur sa ligne entre $$ et $$.</div>'}`;
+    $$(".fx", $("#v-formules")).forEach((b) => b.onclick = () => go(`#/c/${encodeURIComponent(b.dataset.c)}/${b.dataset.b}`));
+  }
+
+  /* ---------- Cartes de rappel : question, on retourne, réponse ---------- */
+  function vueRappel(m) {
+    const v = $("#v-rappel");
+    let paquet = [];
+    for (const c of deLaMatiere(m)) blocs(c.contenu).forEach((b, i) => { if (b.type === "exo" && b.rep) paquet.push({ c, i, q: b.text, r: b.rep }); });
+    for (let k = paquet.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [paquet[k], paquet[j]] = [paquet[j], paquet[k]]; }
+    const total = paquet.length; let sues = 0;
+    const titre = m === "tout" ? "Toutes les matières" : m;
+    if (!total) { v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button><div class="empty">Pas encore de questions ici.<br>Les exercices de tes cours (lignes « ? » et « = ») deviennent des cartes.</div>`; return; }
+    function carte() {
+      if (!paquet.length) {
+        v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button><div class="head"><div><h1>Bravo</h1><p>${esc(titre)}</p></div></div>
+          <div class="card" style="text-align:center"><p style="font-size:18px"><b>${total} cartes revues.</b></p><p class="help">Celles marquées « À revoir » sont revenues jusqu'à ce que tu les saches.</p><button class="btn main" id="rp-encore">Recommencer</button></div>`;
+        $("#rp-encore").onclick = () => vueRappel(m);
+        return;
+      }
+      const x = paquet[0];
+      v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button>
+        <div class="head"><div><h1>Cartes de rappel</h1><p>${esc(titre)} · ${sues} / ${total} sues</p></div></div>
+        <div class="rp-barre"><span style="width:${(sues / total) * 100}%"></span></div>
+        <div class="rp-carte" id="rp-c"><div class="rp-face rp-q"><small>${esc(x.c.matiere)} · ${esc(x.c.titre)}</small><div class="rp-txt">${enLigne(x.q)}</div><span class="rp-aide">Touche pour voir la réponse</span></div>
+          <div class="rp-face rp-r"><small>Réponse</small><div class="rp-txt">${enLigne(x.r)}</div><span class="rp-aide">Glisse à droite si tu savais, à gauche pour la revoir</span></div></div>
+        <div class="rp-btns"><button class="btn" id="rp-non">À revoir</button><button class="btn main" id="rp-oui">Je savais</button></div>
+        <button class="btn small rp-voir" id="rp-cours">Voir dans le cours</button>`;
+      const el = $("#rp-c");
+      el.onclick = () => el.classList.toggle("retournee");
+      const suite = (ok) => {
+        el.classList.add(ok ? "part-d" : "part-g");
+        setTimeout(() => { const y = paquet.shift(); if (ok) sues++; else paquet.splice(Math.min(paquet.length, 3), 0, y); carte(); }, 220);
+      };
+      $("#rp-oui").onclick = () => suite(true);
+      $("#rp-non").onclick = () => suite(false);
+      $("#rp-cours").onclick = () => go(`#/c/${encodeURIComponent(x.c.id)}/${x.i}`);
+      // glisser au doigt
+      let x0 = null;
+      el.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+      el.addEventListener("pointermove", (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 8) el.style.transform = `translateX(${e.clientX - x0}px) rotate(${(e.clientX - x0) / 30}deg)`; });
+      const fin = (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; el.style.transform = ""; if (Math.abs(dx) > 70) { el.onclick = null; suite(dx > 0); } };
+      el.addEventListener("pointerup", fin); el.addEventListener("pointercancel", () => { x0 = null; el.style.transform = ""; });
+    }
+    carte();
   }
 
   /* ---------- Un cours ---------- */
@@ -292,6 +361,7 @@
     $$(".exo .voir", v).forEach((b) => b.onclick = () => { b.nextElementSibling.classList.toggle("hidden"); b.textContent = b.nextElementSibling.classList.contains("hidden") ? "Voir la réponse" : "Cacher la réponse"; });
     $$(".thumbs img", v).forEach((im) => im.onclick = () => voirImage(im.src));
     if (window.Simu) Simu.monte($("#corps", v));
+    if (window.Tableau) Tableau.monte($("#corps", v));
     if (q) marque($("#corps", v), termesDe(q));
     if (bloc !== undefined && bloc !== "") {
       const quiz = bloc.startsWith("e"), el = $(`[data-b="${bloc.replace(/^e/, "")}"]`, v);
@@ -389,6 +459,11 @@
 Réponds en français, clairement et brièvement (10 lignes maximum), en t'appuyant d'abord sur les EXTRAITS DE SES COURS ci-dessous.
 Mise en forme autorisée : **gras** pour l'important, listes avec « - », formule seule sur une ligne entre $$ et $$. Pas de titres.
 Si les extraits ne suffisent pas, dis-le en une phrase, puis donne quand même la réponse générale correcte en commençant ce passage par « Hors de tes cours : ».
+Si un schéma aide à comprendre (poutre chargée, circuit en série, évolution d'une grandeur dans le temps), ajoute UNE ligne seule, juste avant SOURCES, au format exact [[tableau {JSON}]] avec du JSON valide sur une seule ligne, l'un de ces trois :
+[[tableau {"type":"poutre","titre":"Camion sur un pont","L":20,"unite_L":"m","unite_F":"kN","appuis":"simples","charges":[{"x":8,"F":60,"nom":"essieu avant"},{"x":12,"F":140,"nom":"essieu arrière"}],"repartie":{"q":0}}]]  (appuis : "simples" ou "encastrement" en x=0 ; x en unite_L depuis l'extrémité gauche)
+[[tableau {"type":"courbe","titre":"Charge du condensateur","x":{"nom":"t","unite":"s","min":0,"max":0.5},"y":{"nom":"Uc","unite":"V"},"f":"12*(1-exp(-x/0.1))","asymptote":12,"reperes":[{"x":0.1,"label":"τ : 63 %"}],"etapes":["phrase 1 (axes)","phrase 2 (repères)","phrase 3 (la courbe)"]}]]  (f en fonction de x, avec + - * / ^ exp ln sqrt sin cos)
+[[tableau {"type":"circuit","titre":"Circuit RC","source":{"v":"12 V"},"elements":[{"t":"R","v":"1 kΩ"},{"t":"C","v":"100 µF"}],"courant":"I max = 12 mA","etapes":["phrase 1 (source)","phrase 2 (composants)","phrase 3 (courant)"]}]]  (t : R, C, L, D ou LED)
+Mets les vraies valeurs de la question. L'appli calcule et dessine le schéma : ne le décris pas en texte. Pas de schéma si ça n'aide pas.
 Termine par une dernière ligne exactement au format « SOURCES: 1,3 » avec les numéros des extraits utilisés (ou « SOURCES: aucune »).
 
 QUESTION : ${q}
@@ -401,9 +476,10 @@ ${extraits || "(aucun extrait ne correspond)"}`;
       rep = rep.replace(/\n?\s*SOURCES?\s*:\s*(.*)\s*$/i, (_, s) => { sources = (s.match(/\d+/g) || []).map(Number).filter((n) => n >= 1 && n <= scores.length); return ""; });
       const vus = new Set();
       const btns = sources.map((n) => scores[n - 1].x).filter((x) => { const k = x.c.id + "/" + x.i; if (vus.has(k)) return false; vus.add(k); return true; });
-      R.innerHTML = `<div class="card answer cours"><div>${blocs(rep).map((b) => b.type === "formule" ? `<div class="f">${esc(b.text)}</div>` : b.type === "ul" || b.type === "ol" ? `<ul>${b.items.map((i) => `<li>${enLigne(i)}</li>`).join("")}</ul>` : `<p>${enLigne(b.type === "encadre" ? b.text : b.text || "")}</p>`).join("")}</div>
+      R.innerHTML = `<div class="card answer cours"><div>${blocs(rep).map((b) => b.type === "tableau" ? `<div class="tb-box" data-tableau="${esc(b.json)}"></div>` : b.type === "figure" || b.type === "simu" ? "" : b.type === "formule" ? `<div class="f">${esc(b.text)}</div>` : b.type === "ul" || b.type === "ol" ? `<ul>${b.items.map((i) => `<li>${enLigne(i)}</li>`).join("")}</ul>` : `<p>${enLigne(b.type === "encadre" ? b.text : b.text || "")}</p>`).join("")}</div>
         ${btns.length ? `<div class="src">Tiré de :<br>${btns.map((x) => `<button data-go="${esc(x.c.id)}" data-b="${x.i}">${esc(x.c.titre)}${x.section ? " · " + esc(x.section) : ""}</button>`).join("")}</div>` : ""}</div>`;
       $$("[data-go]", R).forEach((b) => b.onclick = () => go(`#/c/${encodeURIComponent(b.dataset.go)}/${b.dataset.b}~${encodeURIComponent(termes.join(" "))}`));
+      if (window.Tableau) Tableau.monte(R);
     } catch (e) {
       R.innerHTML = `<div class="card">${esc(e.message)}</div>`;
     } finally { $("#btn-ask").disabled = false; }

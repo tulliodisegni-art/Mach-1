@@ -97,6 +97,13 @@ Stocke de l'énergie, filtre les parasites, lisse une tension. Unité : farad (s
 
 > Attention : ==un condensateur électrochimique branché à l'envers peut gonfler ou exploser==. Un condensateur gonflé sur une carte est une panne classique.
 
+### Au tableau : la charge d'un condensateur (circuit RC)
+Quand on branche un condensateur derrière une résistance, il ne se charge pas d'un coup. La vitesse dépend de la **constante de temps** :
+$$ τ = R · C $$
+Au bout de τ, il est chargé à **63 %**. Au bout de 3τ, à **95 %**. Au bout de 5τ, on le considère plein.
+[[tableau {"type":"circuit","titre":"Circuit RC sous 12 V","source":{"v":"12 V"},"elements":[{"t":"R","v":"1 kΩ"},{"t":"C","v":"100 µF"}],"courant":"Au départ I = 12 V / 1 kΩ = 12 mA, puis il diminue","etapes":["Une pile de 12 V, une résistance et un condensateur en série : une seule boucle.","R = 1 kΩ freine le courant, C = 100 µF stocke les charges. τ = R·C = 1000 × 0,0001 = 0,1 s.","Au branchement, le condensateur est vide : tout le 12 V est sur R, donc I = 12 mA. Puis le courant baisse à mesure que C se charge."]}]]
+[[tableau {"type":"courbe","titre":"Tension aux bornes du condensateur","x":{"nom":"t","unite":"s","min":0,"max":0.5},"y":{"nom":"Uc","unite":"V"},"f":"12*(1-exp(-x/0.1))","asymptote":12,"reperes":[{"x":0.1,"label":"τ : 7,6 V (63 %)"},{"x":0.3,"label":"3τ : 11,4 V (95 %)"}],"etapes":["Le temps en secondes à l'horizontale, la tension Uc du condensateur à la verticale.","Uc va tendre vers 12 V sans jamais l'atteindre tout à fait. À τ = 0,1 s elle vaut 63 %, à 3τ elle vaut 95 %.","La courbe monte vite puis ralentit : Uc = 12 × (1 − e^(−t/τ)). Elle est pratiquement à 12 V après 5τ = 0,5 s."]}]]
+
 ## Diode et LED
 Laisse passer le courant dans un seul sens. Le **trait** sur le composant marque la **cathode** (le côté moins).
 - **LED** : la patte la plus **longue** est l'anode (+). Il faut **toujours** une résistance en série.
