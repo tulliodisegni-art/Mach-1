@@ -6,7 +6,7 @@ window.SCHEMAS = Object.assign(window.SCHEMAS || {}, {
   <line x1="44" y1="126" x2="320" y2="126" stroke="#8a7d73" stroke-dasharray="4 4"/>
   <text x="6" y="130">σD</text><text x="236" y="118" fill="#23704a">limite d'endurance</text>
   <text x="70" y="160" fill="#b0382c">rupture</text><text x="248" y="160" fill="#23704a">pas de rupture</text>
-  <text x="250" y="190">N cycles (échelle log)</text><text x="20" y="14">σ</text></svg>`,
+  <text x="322" y="190" text-anchor="end">N cycles (échelle log)</text><text x="20" y="14">σ</text></svg>`,
   "galvanique": `<svg viewBox="0 0 340 120" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial" font-size="12">
   <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#d6455d"/><stop offset="1" stop-color="#2f8f6b"/></linearGradient></defs>
   <rect x="20" y="40" width="300" height="16" rx="8" fill="url(#gg)"/>

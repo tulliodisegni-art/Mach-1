@@ -57,11 +57,11 @@ main { max-width: 720px; margin: 0 auto; padding: 18px 16px 120px; }
 
 /* Cartes */
 .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
-.list { display: grid; gap: 10px; }
+.list { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .row { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; border: 0; width: 100%; text-align: left; }
 .row .dot { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; color: #fff; }
 .row .txt { flex: 1; min-width: 0; }
-.row .t { font-weight: 650; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .t { font-weight: 650; display: block; overflow-wrap: anywhere; }
 .row .s { color: var(--muted); font-size: 13.5px; display: block; }
 .row .chev { color: var(--muted); flex: none; }
 .section-t { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 700; margin: 22px 4px 10px; }
