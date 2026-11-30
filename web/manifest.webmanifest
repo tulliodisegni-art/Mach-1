@@ -1,6 +1,6 @@
 {
-  "name": "Mach – Mes cours de mécanique",
-  "short_name": "Mach",
+  "name": "Mach 1 – Mes cours de mécanique",
+  "short_name": "Mach 1",
   "description": "Mes cours rangés par matière, avec recherche, exercices et questions à l'IA.",
   "start_url": "./",
   "scope": "./",

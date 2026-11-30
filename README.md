@@ -1,4 +1,4 @@
-# Mach – Mes cours de mécanique
+# Mach 1 – Mes cours de mécanique
 
 Appli web installable (PWA) pour retrouver vite ses cours de génie mécanique sur le téléphone.
 

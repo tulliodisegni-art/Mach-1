@@ -1,4 +1,4 @@
-/* Mach : mes cours de génie mécanique, rangés, cherchables et interrogeables.
+/* Mach 1 : mes cours de génie mécanique, rangés, cherchables et interrogeables.
    - Les cours sont gardés sur le téléphone (IndexedDB) : l'appli marche sans réseau.
    - Avec un compte, ils sont aussi enregistrés dans Supabase (table rc_cours) et suivent sur chaque appareil.
    - L'IA (fonction Edge partagée « ia ») lit les photos, met en forme et répond aux questions. */
@@ -689,7 +689,7 @@ ${CONSIGNE}`, lot);
     $("#s-ex", bg).onchange = (e) => LS.set("exemples", e.target.checked);
     $("#s-nuit", bg).onchange = (e) => { const n = e.target.checked; document.documentElement.dataset.theme = n ? "nuit" : ""; LS.set("theme", n ? "nuit" : "clair"); try { localStorage.setItem("ap_theme", n ? "nuit" : "clair"); } catch (_) {} $('meta[name="theme-color"]').content = n ? "#1d1730" : "#fbf6ef"; };
     $("#s-exp", bg).onclick = () => {
-      const data = JSON.stringify({ appli: "Mach", date: now(), cours: mesCours.filter((c) => !c.supprime).map(({ dirty, ...c }) => c) }, null, 1);
+      const data = JSON.stringify({ appli: "Mach 1", date: now(), cours: mesCours.filter((c) => !c.supprime).map(({ dirty, ...c }) => c) }, null, 1);
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `mach-cours-${now().slice(0, 10)}.json`; a.click();
     };
     $("#s-imp", bg).onclick = () => $("#s-file", bg).click();
