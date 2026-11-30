@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mach – Mes cours</title>
+<meta name="theme-color" content="#fbf6ef">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mach">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="app.css">
+<script>try{if(localStorage.getItem("ap_theme")==="nuit")document.documentElement.dataset.theme="nuit"}catch(e){}</script>
+</head>
+<body>
+<main>
+  <!-- Onglet Cours -->
+  <section class="view" id="v-accueil">
+    <div class="head">
+      <div><h1 id="hello">Bonjour</h1><p id="hello-sub">Tes cours, rangés et prêts à revoir.</p></div>
+      <button class="round" id="btn-compte" aria-label="Mon compte">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      </button>
+    </div>
+    <button class="search" id="fake-search" style="width:100%;border:0;text-align:left">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="padding:12px 0;color:var(--muted)">Chercher un mot, une formule…</span>
+    </button>
+    <div id="recents"></div>
+    <div class="section-t">Matières</div>
+    <div class="list" id="matieres"></div>
+  </section>
+
+  <!-- Une matière -->
+  <section class="view" id="v-matiere"></section>
+
+  <!-- Un cours -->
+  <section class="view" id="v-cours"></section>
+
+  <!-- Onglet Chercher -->
+  <section class="view" id="v-chercher">
+    <div class="head"><div><h1>Chercher</h1><p>Dans tous tes cours, au paragraphe près.</p></div></div>
+    <div class="seg"><button class="on" data-mode="mots">Mots-clés</button><button data-mode="question">Poser une question</button></div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Ex. : module, H7, trempe…" autocomplete="off" enterkeyhint="search">
+      <button class="clear hidden" id="q-clear" aria-label="Effacer">×</button>
+    </div>
+    <div id="q-ask" class="hidden" style="margin-top:10px"><button class="btn main full" id="btn-ask">Demander à mes cours</button></div>
+    <div id="results" style="margin-top:14px"></div>
+  </section>
+
+  <!-- Onglet Ajouter -->
+  <section class="view" id="v-ajouter">
+    <div id="add-choice">
+      <div class="head"><div><h1>Ajouter un cours</h1><p>Un cours à la fois, depuis ton téléphone.</p></div></div>
+      <button class="big" id="add-texte"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></span><span><b>Écrire ou coller</b><span>Tape ton cours ou colle un texte</span></span></button>
+      <button class="big" id="add-photo"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Prendre en photo</b><span>Tes feuilles papier, lues par l'IA</span></span></button>
+      <button class="big" id="add-pdf"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg></span><span><b>Importer un PDF</b><span>Un cours déjà numérique</span></span></button>
+      <input type="file" id="file-photo" accept="image/*" multiple class="hidden">
+      <input type="file" id="file-pdf" accept="application/pdf,.pdf" class="hidden">
+    </div>
+    <div id="editor" class="hidden"></div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="accueil" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H10c1.1 0 2 .9 2 2v14c0-1.1-.9-2-2-2H4z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H14c-1.1 0-2 .9-2 2v14c0-1.1.9-2 2-2h6z"/></svg>Cours</button>
+  <button data-tab="chercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Chercher</button>
+  <button data-tab="ajouter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Ajouter</button>
+</nav>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="exemples.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script>
+</body>
+</html>
