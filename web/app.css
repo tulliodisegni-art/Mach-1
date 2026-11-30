@@ -204,3 +204,4 @@ input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webki
 .tuile b { font-size: 15.5px; } .tuile span { font-size: 13px; color: var(--muted); }
 .tuile:nth-child(2) { background: var(--key); }
 #l-simu { margin-top: 10px; }
+.cours a { color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }

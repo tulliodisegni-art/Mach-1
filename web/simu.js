@@ -621,6 +621,63 @@
       }
       boucle(racine, (dt) => { ph += dt; dessine(); });
     },
+
+    /* ---------- Impression 3D : couches, surplomb, remplissage ---------- */
+    impression(racine) {
+      const { svg, ctrl, res } = cadre(racine, "Impression 3D : couche par couche", "Change la hauteur de couche, l'angle du surplomb et le remplissage : regarde l'escalier, les supports et le temps.");
+      svg.setAttribute("viewBox", "0 0 340 220");
+      const ch = curseur(ctrl, { nom: "Hauteur de couche", min: 0.08, max: 0.32, pas: 0.04, val: 0.2, unite: "mm", dec: 2 }, () => { prog = 0; });
+      const ca = curseur(ctrl, { nom: "Angle du surplomb (depuis la verticale)", min: 0, max: 65, pas: 1, val: 35, unite: "°" }, () => {});
+      const cf = curseur(ctrl, { nom: "Remplissage", min: 5, max: 100, pas: 5, val: 20, unite: "%" }, () => {});
+      const sol = 196, H = 90, xg = 40, xb = 80; // pièce : 40 mm de haut, 90 px
+      let prog = 0, ph = 0;
+      function dessine() {
+        svg.innerHTML = "";
+        const h = ch.get(), a = (ca.get() * Math.PI) / 180, fill = cf.get() / 100, sup = ca.get() > 45;
+        const pas = h * 22, n = Math.ceil(H / pas), xTop = xb + H * Math.tan(a), faites = Math.min(n, Math.floor(prog * n));
+        el("rect", { x: 10, y: sol, width: 320, height: 8, rx: 2, fill: css("--muted") }, svg);
+        const defs = el("defs", {}, svg), cp = el("clipPath", { id: "cp-imp" + racine.dataset.b }, defs);
+        el("rect", { x: xg + 5, y: 0, width: 400, height: 400 }, cp);
+        for (let i = 0; i < faites; i++) {
+          const y1 = sol - i * pas, y0 = Math.max(sol - H, y1 - pas), xr = xb + (sol - y0) * Math.tan(a) - (sol - y0 - (sol - y1)) * 0, xr0 = xb + (sol - y1) * Math.tan(a);
+          // chaque couche s'arrête là où la couche du dessous lui permet : on voit l'escalier
+          el("rect", { x: xg, y: y0, width: xr0 + (xr - xr0) * 0 - xg, height: y1 - y0 - 0.6, fill: "#e8693a", opacity: 0.92 }, svg);
+          if (sup) el("rect", { x: xr0 + 2, y: y0, width: Math.max(0, xTop - xr0 - 2), height: y1 - y0 - 0.6, fill: "url(#hach" + racine.dataset.b + ")" }, svg);
+        }
+        const pat = el("pattern", { id: "hach" + racine.dataset.b, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+        el("rect", { width: 6, height: 6, fill: css("--line") }, pat); el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: css("--muted"), "stroke-width": 1.2 }, pat);
+        // contour final de la pièce
+        el("path", { d: `M${xg} ${sol} V${sol - H} H${xTop} L${xb} ${sol} Z`, fill: "none", stroke: css("--ink"), "stroke-dasharray": "3 3", "stroke-width": 1 }, svg);
+        // coupe du remplissage
+        const cx = 268, cy = 30, cw = 60, chh = 40, d = clamp(6 / fill, 4, 60);
+        const gi = el("g", {}, svg);
+        el("rect", { x: cx, y: cy, width: cw, height: chh, fill: css("--card"), stroke: "#e8693a", "stroke-width": 4 }, gi);
+        let lignes = "";
+        for (let t = -chh; t < cw; t += d) lignes += `M${cx + t} ${cy + chh} l${chh} ${-chh} M${cx + t} ${cy} l${chh} ${chh} `;
+        const cpi = el("clipPath", { id: "ci" + racine.dataset.b }, defs); el("rect", { x: cx + 2, y: cy + 2, width: cw - 4, height: chh - 4 }, cpi);
+        el("path", { d: lignes, stroke: "#e8693a", "stroke-width": 1.5, fill: "none", "clip-path": `url(#ci${racine.dataset.b})` }, gi);
+        el("text", { x: cx + cw / 2, y: cy - 8, "font-size": 10.5, "text-anchor": "middle", fill: css("--muted") }, gi).textContent = "remplissage";
+        // buse
+        if (faites < n) {
+          const yb = sol - faites * pas - pas, xr = xb + (sol - yb - pas) * Math.tan(a), xn = xg + ((Math.sin(ph * 3) + 1) / 2) * ((sup ? xTop : xr) - xg);
+          el("path", { d: `M${xn - 7} ${yb - 22} h14 v10 l-5 10 h-4 l-5 -10 z`, fill: "#3a4fb0" }, svg);
+        } else el("text", { x: 14, y: 44, "font-size": 12, "font-weight": 700, fill: "#2f8f6b" }, svg).textContent = "Pièce terminée";
+        if (sup) el("text", { x: xTop - 4, y: sol - 6, "font-size": 10.5, "text-anchor": "end", fill: css("--ink") }, svg).textContent = "supports";
+        el("text", { x: 14, y: 22, "font-size": 10.5, fill: css("--muted") }, svg).textContent = "couches dessinées plus épaisses que nature";
+        // calculs : pièce de 40 mm de haut, 6 cm³ de murs, 20 cm³ d'intérieur
+        const vol = 6000 + 20000 * fill + (sup ? 2500 : 0), debit = 27 * h, min = vol / debit / 60 + (40 / h) * 0.05;
+        const res3 = 0.35 + 0.65 * Math.min(1, fill / 0.6);
+        resultats(res, [
+          ["Nombre de couches", fmt(40 / h, 0)],
+          ["Marche d'escalier visible", fmt(h * Math.tan(a), 2) + " mm", h * Math.tan(a) > 0.25 ? "moyen" : "ok"],
+          ["Supports", sup ? "oui (plus de 45°)" : "non", sup ? "ko" : "ok"],
+          ["Temps estimé", min >= 60 ? Math.floor(min / 60) + " h " + String(Math.round(min % 60)).padStart(2, "0") : fmt(min, 0) + " min"],
+          ["Plastique (PLA)", fmt((vol / 1000) * 1.24, 0) + " g"],
+          ["Résistance (indicative)", res3 > 0.85 ? "forte" : res3 > 0.55 ? "moyenne" : "faible", res3 > 0.85 ? "ok" : res3 > 0.55 ? "moyen" : "ko"],
+        ]);
+      }
+      boucle(racine, (dt) => { ph += dt; prog += dt / 7; if (prog > 1.25) prog = 0; dessine(); });
+    },
   };
 
   window.Simu = {

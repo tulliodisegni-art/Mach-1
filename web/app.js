@@ -132,7 +132,7 @@
     }
     return out;
   }
-  const brut = (s) => { const codes = []; return String(s || "").replace(/`(.+?)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; }).replace(/\*\*(.+?)\*\*/g, "$1").replace(/==(.+?)==/g, "$1").replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]); };
+  const brut = (s) => { const codes = []; return String(s || "").replace(/`(.+?)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; }).replace(/\*\*(.+?)\*\*/g, "$1").replace(/==(.+?)==/g, "$1").replace(/\[([^\[\]]+?)\]\((https:\/\/[^\s)]+)\)/g, "$1").replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]); };
   const texteBloc = (b) => brut(b.type === "exo" ? b.text + " " + b.rep : b.type === "encadre" ? (b.lab ? b.lab + " : " : "") + b.text : b.type === "formule" ? b.text + " " + (b.apres || "") : b.text);
   function enLigne(s) {
     // Le code entre `…` est mis de côté d'abord, pour que ses = ou * ne soient pas pris pour de la mise en forme.
@@ -143,6 +143,7 @@
       .replace(/==(.+?)==/g, '<span class="hl">$1</span>')
       .replace(/\$\$(.+?)\$\$/g, "<code>$1</code>")
       .replace(/\[\?\s*(.+?)\s*\?\]/g, '<span class="doute" title="Lecture incertaine">$1</span>')
+      .replace(/\[([^\[\]]+?)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
       .replace(/\n/g, "<br>")
       .replace(/\u0000(\d+)\u0000/g, (_, i) => "<code>" + codes[+i] + "</code>");
   }

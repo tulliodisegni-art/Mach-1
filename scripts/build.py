@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 out = root / "_site"
 shutil.rmtree(out, ignore_errors=True)
 shutil.copytree(root / "web", out)
-for f in ["index.html", "app.js", "app.css", "config.js", "exemples.js", "exemples-materiaux.js", "exemples-elec-info.js", "biblio-meca-rdm.js", "biblio-thermo-fluides.js", "biblio-conception-dessin.js", "biblio-fabrication.js", "biblio-systemes.js", "simu.js", "sw.js", "manifest.webmanifest",
+for f in ["index.html", "app.js", "app.css", "config.js", "exemples.js", "exemples-materiaux.js", "exemples-elec-info.js", "biblio-meca-rdm.js", "biblio-thermo-fluides.js", "biblio-conception-dessin.js", "biblio-fabrication.js", "biblio-impression3d.js", "biblio-systemes.js", "simu.js", "sw.js", "manifest.webmanifest",
           "vendor/supabase.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js", "icons/icon-192.png", "icons/icon-512.png"]:
     assert (out / f).exists(), f"fichier manquant : {f}"
 print("ok", out)

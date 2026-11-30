@@ -145,7 +145,7 @@ $$ L = a + b + (π/2) · (r + k · e) $$
 },
 {
   id: "bib-fab-fonderie-fa", matiere: "Fabrication", categorie: "Mise en forme",
-  titre: "Fonderie et fabrication additive (impression 3D)",
+  titre: "Fonderie : couler des pièces",
   contenu: `## La fonderie
 On coule du métal liquide dans un moule.
 | Procédé | Moule | Pour quoi |
@@ -161,32 +161,11 @@ On coule du métal liquide dans un moule.
 - **Retrait** au refroidissement : environ 1 à 1,3 % pour l'alu et la fonte, 2 % pour l'acier. Le modèle est agrandi d'autant.
 - **Surépaisseur d'usinage** sur les surfaces fonctionnelles.
 
-## La fabrication additive
-On construit la pièce couche par couche.
-| Procédé | Matière | Points forts |
-|---|---|---|
-| FDM (fil fondu) | PLA, PETG, ABS, nylon, fibre de carbone | Pas cher, prototypes, outillage |
-| SLA / DLP (résine) | Résines photopolymères | Très fin et lisse, moules, petites pièces |
-| SLS (poudre frittée) | Polyamide PA12 | Pièces fonctionnelles sans supports |
-| LPBF / SLM (poudre métal) | Inox, alu, titane, Inconel | Pièces métal complexes (aéro, médical) |
-
-## Concevoir pour l'impression 3D
-- Les surfaces en surplomb à **plus de 45°** de la verticale demandent des **supports**.
-- La pièce est ==moins résistante entre les couches== (axe Z) : orienter la pièce pour que l'effort principal soit dans le plan des couches.
-- Prévoir des jeux : environ 0,2 à 0,3 mm entre deux pièces qui s'emboîtent en FDM.
-- Épaisseur de paroi mini : environ 2 fois le diamètre de buse en FDM.
-- Remplissage (infill) : 15 à 20 % pour un prototype, 40 % et plus pour une pièce qui travaille.
-
-> Astuce : les résines SLA se post-traitent : rinçage à l'alcool isopropylique, puis **post-cuisson UV**. Sans elle, la pièce reste molle et collante.
-
-> Attention : les résines non polymérisées sont irritantes. Gants nitrile et local aéré.
+> Note : la fabrication additive (impression 3D) a son propre cours complet, dans la catégorie Fabrication additive.
 
 ## Exercices
 ? Une pièce en alu doit mesurer 200 mm après refroidissement (retrait 1,3 %). Taille du modèle ?
-= 200 × 1,013 ≈ **202,6 mm**.
-
-? Un support imprimé en FDM casse entre deux couches. Que changer en premier ?
-= **L'orientation d'impression**, pour que l'effort soit dans le plan des couches. Puis la température d'extrusion et le nombre de périmètres.`
+= 200 × 1,013 ≈ **202,6 mm**.`
 },
 {
   id: "bib-fab-metrologie", matiere: "Fabrication", categorie: "Métrologie et contrôle",
