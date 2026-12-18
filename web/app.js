@@ -227,6 +227,45 @@
     setTimeout(() => t.remove(), ms);
   }
 
+  /* ---------- Ma progression (gardée sur ce téléphone) ----------
+     exos : "idCours:bloc" -> "ok" | "ko" ; revises : id -> date ; vus : id -> date de 1re ouverture ; activite : date -> nombre d'actions */
+  const jour = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dateFr = (j) => j.split("-").reverse().join("/");
+  function actif() { const a = LS.get("activite", {}); const k = jour(); a[k] = (a[k] || 0) + 1; LS.set("activite", a); }
+  function noteExo(id, i, v) {
+    const e = LS.get("exos", {}), k = id + ":" + i;
+    if (e[k] === v) delete e[k]; else e[k] = v;
+    LS.set("exos", e); actif(); return e[k];
+  }
+  function etatCours(c, E = LS.get("exos", {}), R = LS.get("revises", {})) {
+    let n = 0, ok = 0, ko = 0;
+    blocs(c.contenu).forEach((b, i) => { if (b.type !== "exo" || !b.rep) return; n++; const v = E[c.id + ":" + i]; if (v === "ok") ok++; else if (v === "ko") ko++; });
+    return { n, ok, ko, rev: R[c.id] || "" };
+  }
+  function blocSuivi(tous) {
+    const E = LS.get("exos", {}), R = LS.get("revises", {}), V = LS.get("vus", {}), A = LS.get("activite", {});
+    let ok = 0, ko = 0, n = 0, rev = 0;
+    const prio = [], entames = [];
+    for (const c of tous) {
+      const e = etatCours(c, E, R); ok += e.ok; ko += e.ko; n += e.n; if (e.rev) rev++;
+      if (e.ko) prio.push({ c, t: `${e.ko} exercice${e.ko > 1 ? "s" : ""} à revoir`, k: e.ko });
+      else if (V[c.id] && !e.rev) entames.push({ c, t: `ouvert le ${dateFr(V[c.id])}, pas encore révisé`, d: V[c.id] });
+    }
+    if (!ok && !ko && !rev && !Object.keys(V).length) return `<div class="card suivi"><b>Ta révision</b><p class="help" style="margin:6px 0 0">Dans un cours, note tes exercices <b>✓ Réussi</b> ou <b>✗ À revoir</b> et coche <b>Révisé</b> en bas : ce qui reste à revoir s'affichera ici.</p></div>`;
+    const liste = prio.sort((a, b) => b.k - a.k).concat(entames.sort((a, b) => (a.d < b.d ? -1 : 1))).slice(0, 5);
+    // calendrier des 12 dernières semaines (une colonne par semaine, du lundi au dimanche)
+    const auj = new Date(); auj.setHours(12); const d = new Date(auj); d.setDate(d.getDate() - 83); while (d.getDay() !== 1) d.setDate(d.getDate() - 1);
+    let cases = "", jours = 0;
+    while (d <= auj) { const v = A[jour(d)] || 0; if (v) jours++; cases += `<i data-l="${v ? (v < 3 ? 1 : v < 8 ? 2 : 3) : 0}"${jour(d) === jour(auj) ? ' class="auj"' : ""} title="${dateFr(jour(d))} : ${v} action${v > 1 ? "s" : ""}"></i>`; d.setDate(d.getDate() + 1); }
+    return `<div class="card suivi">
+      <div class="suivi-h"><b>Ta révision</b><span>${jours} jour${jours > 1 ? "s" : ""} de révision en 12 semaines</span></div>
+      <div class="kpis"><div><b>${ok}</b><span>exercices réussis sur ${n}</span></div><div><b>${ko}</b><span>à revoir</span></div><div><b>${rev}</b><span>cours révisés sur ${tous.length}</span></div></div>
+      <div class="heat" aria-label="Activité des 12 dernières semaines">${cases}</div>
+      ${liste.length ? `<div class="section-t" style="margin-top:14px">À revoir en priorité</div><div class="list">${liste.map((x) => `<button class="row" data-c="${esc(x.c.id)}"><span class="dot" style="background:${teinte(x.c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(x.c.titre)}</span><span class="s">${esc(x.t)}</span></span><span class="chev">›</span></button>`).join("")}</div>` : ""}
+      ${ko ? `<button class="btn small" id="t-arevoir" style="margin-top:10px">Refaire ${ko > 1 ? `mes ${ko} exercices` : "mon exercice"} à revoir en cartes</button>` : ""}
+    </div>`;
+  }
+
   /* ---------- Accueil ---------- */
   function vueAccueil() {
     const prenom = LS.get("prenom", "");
@@ -250,6 +289,9 @@
       bs.forEach((b, i) => { if (b.type === "exo") exos.push([c.id, i]); });
       if (bs.some((b) => b.type === "simu")) interactifs.push(c);
     }
+    $("#suivi").innerHTML = blocSuivi(tous);
+    lieCours($("#suivi"));
+    if ($("#t-arevoir")) $("#t-arevoir").onclick = () => go("#/r/arevoir");
     $("#decouvre").innerHTML = exos.length || interactifs.length ? `<div class="tuiles">
       ${exos.length ? `<button class="tuile" id="t-hasard"><b>Un exercice au hasard</b><span>${exos.length} exercices pour réviser</span></button>` : ""}
       ${exos.length ? `<button class="tuile" id="t-cartes"><b>Cartes de rappel</b><span>Question, puis réponse : fais-les défiler</span></button>` : ""}
@@ -261,7 +303,10 @@
     if ($("#t-cartes")) $("#t-cartes").onclick = () => go("#/r/tout");
     lieCours($("#decouvre"));
   }
-  const ligneCours = (c) => `<button class="row" data-c="${esc(c.id)}"><span class="dot" style="background:${teinte(c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(c.titre)}${c.exemple ? '<span class="badge">Bibliothèque</span>' : ""}</span><span class="s">${esc(c.matiere)} · ${esc(c.categorie)}</span></span><span class="chev">›</span></button>`;
+  const ligneCours = (c) => {
+    const e = etatCours(c), suivi = [e.ko ? `${e.ko} à revoir` : "", e.n && e.ok ? `${e.ok}/${e.n} réussis` : ""].filter(Boolean).join(" · ");
+    return `<button class="row" data-c="${esc(c.id)}"><span class="dot" style="background:${teinte(c.matiere)};width:10px;height:42px;border-radius:6px"></span><span class="txt"><span class="t">${esc(c.titre)}${e.rev ? '<span class="badge ok">✓ révisé</span>' : ""}${c.exemple ? '<span class="badge">Bibliothèque</span>' : ""}</span><span class="s">${esc(c.matiere)} · ${esc(c.categorie)}${suivi ? ` · <span class="${e.ko ? "s-ko" : ""}">${suivi}</span>` : ""}</span></span><span class="chev">›</span></button>`;
+  };
   const lieCours = (el) => $$("[data-c]", el).forEach((b) => b.onclick = () => go("#/c/" + encodeURIComponent(b.dataset.c)));
   $("#fake-search").onclick = () => { go("#/chercher"); setTimeout(() => $("#q").focus(), 50); };
 
@@ -271,8 +316,9 @@
     const parC = {};
     for (const c of cs) (parC[c.categorie] = parC[c.categorie] || []).push(c);
     const cats = Object.keys(parC).sort((a, b) => a.localeCompare(b, "fr"));
+    const R = LS.get("revises", {}), nbRev = cs.filter((c) => R[c.id]).length;
     $("#v-matiere").innerHTML = `<button class="back" onclick="history.back()">‹ Matières</button>
-      <div class="head"><div><h1>${esc(m)}</h1><p>${cs.length} cours</p></div><span class="dot" style="width:44px;height:44px;border-radius:14px;background:${teinte(m)};color:#fff;display:grid;place-items:center;font-weight:800">${esc(initiales(m))}</span></div>
+      <div class="head"><div><h1>${esc(m)}</h1><p>${cs.length} cours · ${nbRev} révisé${nbRev > 1 ? "s" : ""}</p></div><span class="dot" style="width:44px;height:44px;border-radius:14px;background:${teinte(m)};color:#fff;display:grid;place-items:center;font-weight:800">${esc(initiales(m))}</span></div>
       <div class="tuiles">${nbFormules(cs) ? `<button class="tuile" data-h="#/f/${esc(encodeURIComponent(m))}"><b>Formules clés</b><span>${nbFormules(cs)} formules d'un coup d'œil</span></button>` : ""}${nbCartes(cs) ? `<button class="tuile" data-h="#/r/${esc(encodeURIComponent(m))}"><b>Cartes de rappel</b><span>${nbCartes(cs)} questions à faire défiler</span></button>` : ""}</div>
       ${cats.map((k) => `<div class="section-t">${esc(k)}</div><div class="list">${parC[k].sort((a, b) => a.titre.localeCompare(b.titre, "fr")).map(ligneCours).join("")}</div>`).join("") || '<div class="empty">Plus de cours dans cette matière.</div>'}`;
     lieCours($("#v-matiere"));
@@ -301,10 +347,11 @@
   function vueRappel(m) {
     const v = $("#v-rappel");
     let paquet = [];
-    for (const c of deLaMatiere(m)) blocs(c.contenu).forEach((b, i) => { if (b.type === "exo" && b.rep) paquet.push({ c, i, q: b.text, r: b.rep }); });
+    const E = LS.get("exos", {}), seulKo = m === "arevoir";
+    for (const c of deLaMatiere(seulKo ? "tout" : m)) blocs(c.contenu).forEach((b, i) => { if (b.type === "exo" && b.rep && (!seulKo || E[c.id + ":" + i] === "ko")) paquet.push({ c, i, q: b.text, r: b.rep }); });
     for (let k = paquet.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [paquet[k], paquet[j]] = [paquet[j], paquet[k]]; }
     const total = paquet.length; let sues = 0;
-    const titre = m === "tout" ? "Toutes les matières" : m;
+    const titre = m === "tout" ? "Toutes les matières" : seulKo ? "Mes exercices à revoir" : m;
     if (!total) { v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button><div class="empty">Pas encore de questions ici.<br>Les exercices de tes cours (lignes « ? » et « = ») deviennent des cartes.</div>`; return; }
     function carte() {
       if (!paquet.length) {
@@ -325,6 +372,7 @@
       el.onclick = () => el.classList.toggle("retournee");
       const suite = (ok) => {
         el.classList.add(ok ? "part-d" : "part-g");
+        const e = LS.get("exos", {}); e[x.c.id + ":" + x.i] = ok ? "ok" : "ko"; LS.set("exos", e); actif();
         setTimeout(() => { const y = paquet.shift(); if (ok) sues++; else paquet.splice(Math.min(paquet.length, 3), 0, y); carte(); }, 220);
       };
       $("#rp-oui").onclick = () => suite(true);
@@ -346,6 +394,8 @@
     const v = $("#v-cours");
     if (!c) { v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button><div class="empty">Ce cours n'existe plus.</div>`; return; }
     const rec = LS.get("recents", []).filter((x) => x !== id); rec.unshift(id); LS.set("recents", rec.slice(0, 10));
+    const vus = LS.get("vus", {}); if (!vus[id]) { vus[id] = jour(); LS.set("vus", vus); }
+    const revLe = LS.get("revises", {})[id] || "";
     const [bloc, q] = (cible || "").split("~");
     v.innerHTML = `<button class="back" onclick="history.back()">‹ Retour</button>
       <article class="cours card">
@@ -354,11 +404,26 @@
         <div id="corps">${htmlCours(c)}</div>
         ${(c.images || []).length ? `<h2>Pages d'origine</h2><div class="thumbs">${c.images.map((s, k) => `<div><img src="${esc(s)}" data-k="${k}" alt=""><small>image ${k + 1}</small></div>`).join("")}</div>` : ""}
       </article>
+      <button class="btn full revise${revLe ? " on" : ""}" id="c-revise">${revLe ? `✓ Révisé le ${dateFr(revLe)} (toucher pour annuler)` : "Marquer ce cours comme révisé"}</button>
       ${c.exemple ? `<p class="help" style="text-align:center">Cours de la bibliothèque Mach 1 : tu peux la masquer dans Mon compte.</p>` : `<div class="actions">
         <button class="btn small" id="c-modif">Modifier</button>
         <button class="btn small" id="c-exos">Ajouter des exos (IA)</button>
         <button class="btn small danger" id="c-suppr">Supprimer</button></div>`}`;
     $$(".exo .voir", v).forEach((b) => b.onclick = () => { b.nextElementSibling.classList.toggle("hidden"); b.textContent = b.nextElementSibling.classList.contains("hidden") ? "Voir la réponse" : "Cacher la réponse"; });
+    // Noter chaque exercice : réussi ou à revoir (toucher à nouveau pour effacer la note)
+    const E = LS.get("exos", {});
+    $$(".exo", v).forEach((x) => {
+      const r = x.querySelector(".r"); if (!r) return;
+      const i = x.dataset.b, peint = (val) => { x.dataset.note = val || ""; $$("[data-n]", x).forEach((b) => b.classList.toggle("on", b.dataset.n === val)); };
+      r.insertAdjacentHTML("beforeend", `<div class="note-exo"><button type="button" data-n="ok">✓ Réussi</button><button type="button" data-n="ko">✗ À revoir</button></div>`);
+      $$("[data-n]", x).forEach((b) => b.onclick = () => peint(noteExo(c.id, i, b.dataset.n)));
+      peint(E[c.id + ":" + i]);
+    });
+    $("#c-revise", v).onclick = () => {
+      const R = LS.get("revises", {});
+      if (R[id]) delete R[id]; else { R[id] = jour(); actif(); }
+      LS.set("revises", R); vueCours(id, "");
+    };
     $$(".thumbs img", v).forEach((im) => im.onclick = () => voirImage(im.src));
     if (window.Simu) Simu.monte($("#corps", v));
     if (window.Tableau) Tableau.monte($("#corps", v));
@@ -816,7 +881,7 @@ Un schéma, un dessin, une courbe ou un tableau dessiné : décris-le en une lig
     $("#s-ex", bg).onchange = (e) => LS.set("exemples", e.target.checked);
     $("#s-nuit", bg).onchange = (e) => { const n = e.target.checked; document.documentElement.dataset.theme = n ? "nuit" : ""; LS.set("theme", n ? "nuit" : "clair"); try { localStorage.setItem("ap_theme", n ? "nuit" : "clair"); } catch (_) {} $('meta[name="theme-color"]').content = n ? "#1d1730" : "#fbf6ef"; };
     $("#s-exp", bg).onclick = () => {
-      const data = JSON.stringify({ appli: "Mach 1", date: now(), cours: mesCours.filter((c) => !c.supprime).map(({ dirty, ...c }) => c) }, null, 1);
+      const data = JSON.stringify({ appli: "Mach 1", date: now(), cours: mesCours.filter((c) => !c.supprime).map(({ dirty, ...c }) => c), progression: { exos: LS.get("exos", {}), revises: LS.get("revises", {}), vus: LS.get("vus", {}), activite: LS.get("activite", {}) } }, null, 1);
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = `mach-cours-${now().slice(0, 10)}.json`; a.click();
     };
     $("#s-imp", bg).onclick = () => $("#s-file", bg).click();
@@ -825,6 +890,8 @@ Un schéma, un dessin, une courbe ou un tableau dessiné : décris-le en une lig
       try {
         const j = JSON.parse(await f.text()); let n = 0;
         for (const c of j.cours || []) { if (!c.id || !c.titre) continue; const l = mesCours.find((x) => x.id === c.id); if (l && l.updated_at >= c.updated_at) continue; await enregistre({ ...c, supprime: false }); n++; }
+        const P = j.progression || {};
+        for (const k of ["exos", "revises", "vus", "activite"]) if (P[k] && typeof P[k] === "object") LS.set(k, { ...P[k], ...LS.get(k, {}) });
         toast(`${n} cours importé${n > 1 ? "s" : ""}`);
       } catch (_) { toast("Fichier illisible"); }
     };

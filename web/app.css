@@ -243,3 +243,26 @@ input[type="search"]::-webkit-search-cancel-button, input[type="search"]::-webki
 .rp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .rp-voir { margin: 12px auto 0; display: block; }
 .tuiles .tuile:nth-child(3) { background: var(--tip); }
+
+/* ---------- Suivi de révision ---------- */
+.suivi { margin-top: 14px; }
+.suivi-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.suivi-h span { font-size: 12.5px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.kpis div { background: var(--accent-soft); border-radius: 12px; padding: 8px 10px; }
+.kpis b { display: block; font-size: 22px; line-height: 1.1; }
+.kpis span { font-size: 11.5px; color: var(--muted); }
+.heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); grid-auto-columns: 13px; gap: 3px; }
+.heat i { border-radius: 3px; background: var(--line); }
+.heat i[data-l="1"] { background: #f6c9b2; } .heat i[data-l="2"] { background: #ee9a6f; } .heat i[data-l="3"] { background: var(--accent); }
+.heat i.auj { outline: 2px solid var(--ink); outline-offset: -1px; }
+.badge.ok { background: var(--tip); color: var(--tip-ink); }
+.s-ko { color: var(--warn-ink); font-weight: 650; }
+.note-exo { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.cours .exo .note-exo button { background: transparent; color: var(--ink); border: 1.5px solid var(--line); margin-top: 0; }
+.cours .exo .note-exo button[data-n="ok"].on { background: var(--tip); color: var(--tip-ink); border-color: var(--tip-ink); }
+.cours .exo .note-exo button[data-n="ko"].on { background: var(--warn); color: var(--warn-ink); border-color: var(--warn-ink); }
+.cours .exo[data-note="ok"] { border-color: var(--tip-ink); }
+.cours .exo[data-note="ko"] { border-color: var(--warn-ink); }
+.btn.revise { margin-top: 12px; }
+.btn.revise.on { background: var(--tip); color: var(--tip-ink); border-color: var(--tip-ink); }
