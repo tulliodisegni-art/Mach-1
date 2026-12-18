@@ -678,6 +678,173 @@
       }
       boucle(racine, (dt) => { ph += dt; prog += dt / 7; if (prog > 1.25) prog = 0; dessine(); });
     },
+    /* ---------- Ajustement : jeu, serrage ou incertain ---------- */
+    ajustement(racine) {
+      const { svg, ctrl, res } = cadre(racine, "Calculateur d'ajustement", "Choisis un ajustement ISO (ex. H7/g6) et un diamètre, ou tape toi-même les cotes mini et maxi de l'alésage et de l'arbre.");
+      svg.setAttribute("viewBox", "0 0 340 200");
+      // ISO 286 : 13 tranches de diamètre jusqu'à 500 mm, valeurs en µm
+      const TR = [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500];
+      const IT = {
+        5: [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27],
+        6: [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40],
+        7: [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63],
+        8: [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97],
+        9: [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155],
+        11: [60, 75, 90, 110, 130, 160, 190, 220, 250, 290, 320, 360, 400],
+      };
+      const ES_ARBRE = { // écart supérieur des arbres a..h
+        d: [-20, -30, -40, -50, -65, -80, -100, -120, -145, -170, -190, -210, -230],
+        e: [-14, -20, -25, -32, -40, -50, -60, -72, -85, -100, -110, -125, -135],
+        f: [-6, -10, -13, -16, -20, -25, -30, -36, -43, -50, -56, -62, -68],
+        g: [-2, -4, -5, -6, -7, -9, -10, -12, -14, -15, -17, -18, -20],
+        h: Array(13).fill(0),
+      };
+      const EI_ARBRE = { // écart inférieur des arbres k..p
+        k: [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5],
+        m: [2, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23],
+        n: [4, 8, 10, 12, 15, 17, 20, 23, 27, 31, 34, 37, 40],
+        p: [6, 12, 15, 18, 22, 26, 32, 37, 43, 50, 56, 62, 68],
+      };
+      const DELTA = { 6: [0, 3, 3, 3, 4, 5, 6, 7, 7, 9, 9, 11, 13], 7: [0, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23], 8: [0, 6, 7, 9, 12, 14, 16, 19, 23, 26, 29, 32, 34] };
+      const tranche = (d) => TR.findIndex((x) => d <= x);
+      function arbre(cl, i) { // renvoie [ei, es] en µm
+        const l = cl.replace(/\d+/, ""), q = +cl.match(/\d+/)[0], t = IT[q][i];
+        if (l === "js") return [-t / 2, t / 2];
+        if (ES_ARBRE[l]) return [ES_ARBRE[l][i] - t, ES_ARBRE[l][i]];
+        return [EI_ARBRE[l][i], EI_ARBRE[l][i] + t];
+      }
+      function alesage(cl, i) { // renvoie [EI, ES] en µm
+        const l = cl.replace(/\d+/, "").toLowerCase(), q = +cl.match(/\d+/)[0], t = IT[q][i];
+        if (l === "js") return [-t / 2, t / 2];
+        if (ES_ARBRE[l]) return [-ES_ARBRE[l][i], -ES_ARBRE[l][i] + t]; // F, G, H : symétriques des arbres f, g, h
+        const ES = -EI_ARBRE[l][i] + DELTA[q][i]; // K, M, N, P (qualités 6 à 8)
+        return [ES - t, ES];
+      }
+      const AJ = [
+        ["H7/g6", "glissant juste (guidage précis)"], ["H7/f7", "tournant (palier lisse)"], ["H8/e8", "tournant large"], ["H11/d11", "très libre (pièces brutes)"],
+        ["H7/h6", "glissant (centrage démontable)"], ["H8/h7", "glissant, moins précis"], ["H7/js6", "incertain, montage au maillet"], ["H7/k6", "incertain (moyeu claveté, roulement)"],
+        ["H7/m6", "incertain serré (roulement, goupille)"], ["H7/n6", "incertain très serré (presse)"], ["H7/p6", "serré (frettage léger)"],
+        ["G7/h6", "glissant (système arbre normal)"], ["F7/h6", "tournant (système arbre normal)"], ["K7/h6", "incertain (système arbre normal)"], ["N7/h6", "incertain serré (système arbre normal)"], ["P7/h6", "serré (système arbre normal)"],
+      ];
+      const cMode = choix(ctrl, "Saisie", ["Ajustement ISO", "Cotes mini et maxi à la main"], maj);
+      const zIso = document.createElement("div"); zIso.className = "simu-ctrl"; zIso.style.marginTop = "0";
+      const zMain = document.createElement("div"); zMain.className = "simu-ctrl"; zMain.style.marginTop = "0";
+      ctrl.append(zIso, zMain);
+      const cD = curseur(zIso, { nom: "Diamètre nominal", min: 2, max: 200, pas: 1, val: 25, unite: "mm" }, maj);
+      const cA = choix(zIso, "Ajustement", AJ.map(([a, s]) => `${a} · ${s}`), maj);
+      for (const s of ctrl.querySelectorAll("select")) { s.style.gridColumn = "1 / -1"; s.style.gridRow = "2"; s.style.width = "100%"; }
+      const champs = {};
+      const champ = (cle, nom, val) => {
+        const d = document.createElement("label"); d.className = "simu-c";
+        d.innerHTML = `<span class="n">${nom}</span><input class="in" type="text" inputmode="decimal" value="${val}" style="width:7.5em;padding:6px 10px;font-size:15px;border-radius:10px;text-align:right">`;
+        const i = d.querySelector("input"); i.addEventListener("input", maj); zMain.append(d); champs[cle] = i;
+      };
+      champ("Amin", "Alésage mini (mm)", "25,000"); champ("Amax", "Alésage maxi (mm)", "25,021");
+      champ("Bmin", "Arbre mini (mm)", "24,980"); champ("Bmax", "Arbre maxi (mm)", "24,993");
+      const lit = (k) => parseFloat(String(champs[k].value).replace(",", ".").replace(/\s/g, ""));
+      function maj() {
+        const iso = cMode.get() === 0;
+        zIso.style.display = iso ? "" : "none"; zMain.style.display = iso ? "none" : "";
+        let nom, Amin, Amax, Bmin, Bmax, titreA = "Alésage", titreB = "Arbre";
+        if (iso) {
+          const d = cD.get(), i = tranche(d), [ha, ar] = AJ[cA.get()][0].split("/");
+          const [EI, ES] = alesage(ha, i), [ei, es] = arbre(ar, i);
+          nom = d; Amin = d + EI / 1000; Amax = d + ES / 1000; Bmin = d + ei / 1000; Bmax = d + es / 1000;
+          titreA = `Alésage Ø${d} ${ha}`; titreB = `Arbre Ø${d} ${ar}`;
+        } else {
+          Amin = lit("Amin"); Amax = lit("Amax"); Bmin = lit("Bmin"); Bmax = lit("Bmax");
+          if (![Amin, Amax, Bmin, Bmax].every(isFinite)) { svg.innerHTML = ""; resultats(res, [["Saisie", "tape les 4 cotes", "moyen"]]); return; }
+          if (Amin > Amax) [Amin, Amax] = [Amax, Amin];
+          if (Bmin > Bmax) [Bmin, Bmax] = [Bmax, Bmin];
+          nom = Math.round((Amin + Bmax) / 2 * 1000) / 1000;
+        }
+        const Jmax = Amax - Bmin, Jmin = Amin - Bmax; // en mm
+        const type = Jmin >= 0 ? "jeu" : Jmax <= 0 ? "serrage" : "incertain";
+        dessine(nom, Amin, Amax, Bmin, Bmax, titreA, titreB, type);
+        const um = (x) => (x >= 0 ? "+" : "−") + fmt(Math.abs(x) * 1000, 0) + " µm";
+        const mm = (x) => fmt(x, 3) + " mm";
+        resultats(res, [
+          ["Type d'ajustement", type === "jeu" ? "Avec JEU" : type === "serrage" ? "Avec SERRAGE" : "INCERTAIN", type === "jeu" ? "ok" : type === "serrage" ? "ko" : "moyen"],
+          ["Montage", type === "jeu" ? "à la main, ça glisse" : type === "serrage" ? "à la presse ou à chaud" : "au maillet, jeu ou serrage"],
+          ["Jeu maxi = Amax − Bmin", um(Jmax)],
+          ["Jeu mini = Amin − Bmax", um(Jmin)],
+          ["Alésage", mm(Amin) + " à " + mm(Amax)],
+          ["Arbre", mm(Bmin) + " à " + mm(Bmax)],
+          ["Tolérance alésage", fmt((Amax - Amin) * 1000, 0) + " µm"],
+          ["Tolérance de l'ajustement", fmt((Jmax - Jmin) * 1000, 0) + " µm"],
+        ]);
+      }
+      function dessine(nom, Amin, Amax, Bmin, Bmax, tA, tB, type) {
+        svg.innerHTML = "";
+        const v = [Amin, Amax, Bmin, Bmax].map((x) => (x - nom) * 1000); // écarts en µm
+        const hi = Math.max(5, ...v), lo = Math.min(-5, ...v), y0 = 30, y1 = 160;
+        const Y = (u) => y1 - ((u - lo) / (hi - lo)) * (y1 - y0);
+        el("line", { x1: 20, y1: Y(0), x2: 330, y2: Y(0), stroke: css("--ink"), "stroke-width": 1.5 }, svg);
+        el("text", { x: 22, y: Y(0) - 5, "font-size": 10.5, fill: css("--muted") }, svg).textContent = "Ø " + fmt(nom, 3).replace(/,?0+$/, "");
+        const zone = (x, a, b, c, t, gauche) => {
+          const ya = Y(Math.max(a, b)), yb = Y(Math.min(a, b));
+          el("rect", { x, y: ya, width: 70, height: Math.max(2, yb - ya), fill: c, "fill-opacity": 0.25, stroke: c, "stroke-width": 2, rx: 3 }, svg);
+          el("text", { x: x + 35, y: 192, "font-size": 11, fill: c, "text-anchor": "middle", "font-weight": 700 }, svg).textContent = t;
+          const tx = gauche ? x - 4 : x + 74, an = gauche ? "end" : "start";
+          el("text", { x: tx, y: ya + 4, "font-size": 10, fill: c, "text-anchor": an }, svg).textContent = (Math.max(a, b) >= 0 ? "+" : "") + fmt(Math.max(a, b), 0);
+          el("text", { x: tx, y: yb + 4, "font-size": 10, fill: c, "text-anchor": an }, svg).textContent = (Math.min(a, b) >= 0 ? "+" : "") + fmt(Math.min(a, b), 0);
+        };
+        zone(70, v[0], v[1], "#3a4fb0", tA, true);
+        zone(220, v[2], v[3], "#d6455d", tB, false);
+        // jeu mini et jeu maxi : flèches entre les zones
+        const fl = (x, a, b, c, t) => { el("line", { x1: x, y1: Y(a), x2: x, y2: Y(b), stroke: c, "stroke-width": 1.5, "stroke-dasharray": "3 2" }, svg); el("text", { x: x, y: Math.min(Y(a), Y(b)) - 3, "font-size": 9.5, fill: c, "text-anchor": "middle" }, svg).textContent = t; };
+        fl(165, v[1], v[2], css("--muted"), "Jmax");
+        fl(195, v[0], v[3], css("--muted"), "Jmin");
+        el("text", { x: 330, y: 16, "font-size": 12, "text-anchor": "end", "font-weight": 700, fill: type === "jeu" ? "#2f8f6b" : type === "serrage" ? "#b0382c" : "#c8902b" }, svg).textContent = type === "jeu" ? "JEU" : type === "serrage" ? "SERRAGE" : "INCERTAIN";
+        el("text", { x: 20, y: 16, "font-size": 10.5, fill: css("--muted") }, svg).textContent = "écarts en µm";
+      }
+      maj();
+    },
+
+    /* ---------- Chaîne de cotes ---------- */
+    chaine(racine) {
+      const { svg, ctrl, res } = cadre(racine, "Chaîne de cotes : le jeu J = A − B − C", "Un carter de longueur A reçoit deux bagues B et C. Règle les cotes et leurs tolérances : le jeu doit rester entre 0,1 et 0,5 mm.");
+      svg.setAttribute("viewBox", "0 0 340 170");
+      const cA = curseur(ctrl, { nom: "A (carter)", min: 40, max: 41, pas: 0.05, val: 40.3, unite: "mm", dec: 2 }, dessine);
+      const tA = curseur(ctrl, { nom: "Tolérance de A (±)", min: 0, max: 0.2, pas: 0.01, val: 0.1, unite: "mm", dec: 2 }, dessine);
+      const cB = curseur(ctrl, { nom: "B (bague 1)", min: 19, max: 21, pas: 0.05, val: 20, unite: "mm", dec: 2 }, dessine);
+      const tB = curseur(ctrl, { nom: "Tolérance de B (±)", min: 0, max: 0.2, pas: 0.01, val: 0.05, unite: "mm", dec: 2 }, dessine);
+      const cC = curseur(ctrl, { nom: "C (bague 2)", min: 19, max: 21, pas: 0.05, val: 20, unite: "mm", dec: 2 }, dessine);
+      const tC = curseur(ctrl, { nom: "Tolérance de C (±)", min: 0, max: 0.2, pas: 0.01, val: 0.05, unite: "mm", dec: 2 }, dessine);
+      function dessine() {
+        svg.innerHTML = "";
+        const A = cA.get(), B = cB.get(), C = cC.get(), a = tA.get(), b = tB.get(), c = tC.get();
+        const Jn = A - B - C, Jmax = A + a - (B - b) - (C - c), Jmin = A - a - (B + b) - (C + c);
+        const ok = Jmin >= 0.1 - 1e-9 && Jmax <= 0.5 + 1e-9, mord = Jmin < 0;
+        const x0 = 30, s = 6.2, K = 60; // px par mm ; le jeu est amplifié (K px par mm) pour être visible
+        const X = (mm) => x0 + mm * s;
+        const xA = X(B + C) + Jn * K; // paroi droite du carter (jeu amplifié)
+        // carter en U
+        el("path", { d: `M${X(0) - 10} 40 V100 H${xA + 10} V40 H${xA} V90 H${X(0)} V40 Z`, fill: css("--accent-soft"), stroke: css("--ink"), "stroke-width": 1.5 }, svg);
+        el("rect", { x: X(0), y: 50, width: B * s, height: 40, fill: "#3a4fb0", "fill-opacity": 0.25, stroke: "#3a4fb0", "stroke-width": 2 }, svg);
+        el("rect", { x: X(B), y: 50, width: C * s, height: 40, fill: "#d6455d", "fill-opacity": 0.25, stroke: "#d6455d", "stroke-width": 2 }, svg);
+        el("text", { x: X(B / 2), y: 75, "font-size": 12, "text-anchor": "middle", fill: "#3a4fb0", "font-weight": 700 }, svg).textContent = "B";
+        el("text", { x: X(B + C / 2), y: 75, "font-size": 12, "text-anchor": "middle", fill: "#d6455d", "font-weight": 700 }, svg).textContent = "C";
+        // vecteurs-cotes
+        const vec = (xa, xb, y, t, coul) => { el("line", { x1: xa, y1: y, x2: xb, y2: y, stroke: coul, "stroke-width": 2 }, svg); const d = xb > xa ? -1 : 1; el("path", { d: `M${xb} ${y} l${d * 7} -4 v8 z`, fill: coul }, svg); el("text", { x: (xa + xb) / 2, y: y - 4, "font-size": 11, "text-anchor": "middle", fill: coul }, svg).textContent = t; };
+        vec(X(0), xA, 125, "A", css("--ink"));
+        const cj = ok ? "#2f8f6b" : "#b0382c";
+        el("line", { x1: X(B + C), y1: 28, x2: xA, y2: 28, stroke: cj, "stroke-width": 2 }, svg);
+        for (const x of [X(B + C), xA]) el("line", { x1: x, y1: 22, x2: x, y2: 48, stroke: cj, "stroke-width": 1 }, svg);
+        vec(X(0), X(B), 145, "B", "#3a4fb0"); vec(X(B), X(B + C), 145, "C", "#d6455d");
+        el("text", { x: (X(B + C) + xA) / 2, y: 20, "font-size": 11, fill: cj, "font-weight": 700, "text-anchor": "middle" }, svg).textContent = "J (amplifié)";
+        el("text", { x: 10, y: 165, "font-size": 10.5, fill: css("--muted") }, svg).textContent = "Jmax = Amax − Bmin − Cmin   ·   Jmin = Amin − Bmax − Cmax";
+        resultats(res, [
+          ["Jeu nominal", fmt(Jn, 2) + " mm"],
+          ["Exigence", "0,10 à 0,50 mm"],
+          ["Jeu maxi", fmt(Jmax, 2) + " mm", Jmax > 0.5 + 1e-9 ? "ko" : "ok"],
+          ["Jeu mini", fmt(Jmin, 2) + " mm", Jmin < 0.1 - 1e-9 ? "ko" : "ok"],
+          ["IT(J) = IT(A) + IT(B) + IT(C)", fmt(Jmax - Jmin, 2) + " mm", (Jmax - Jmin) > 0.4 + 1e-9 ? "ko" : "ok"],
+          ["Verdict", ok ? "condition respectée" : mord ? "ça ne rentre pas toujours" : "hors exigence", ok ? "ok" : "ko"],
+        ]);
+      }
+      dessine();
+    },
   };
 
   window.Simu = {

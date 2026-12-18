@@ -343,6 +343,150 @@ Il se lit de gauche à droite : **symbole** | **valeur de la tolérance** (en mm
 = Pièce entre pointes ou dans un mandrin, **comparateur** sur la surface, on fait un tour : l'écart lu doit être inférieur à la tolérance.`
 },
 {
+  id: "bib-dt-ajustements", matiere: "Dessin technique", categorie: "Cotation et tolérances",
+  titre: "Cotation fonctionnelle (1) : tolérances et ajustements (jeu, serrage, incertain)",
+  contenu: `## Pourquoi tolérancer ?
+Aucune machine ne fabrique une cote exacte. On donne donc une **cote nominale** et deux limites : la pièce est bonne si sa cote réelle est **entre la cote mini et la cote maxi**. C'est la **cotation fonctionnelle** : on ne cote pas « au hasard », on cote ce qui fait **fonctionner** le mécanisme (un jeu pour que ça tourne, un serrage pour que ça tienne).
+
+## Le vocabulaire
+| Terme | Définition | Exemple Ø25 +0,021/0 |
+|---|---|---|
+| Cote nominale | la cote « ronde » du dessin | 25 |
+| Écart supérieur (ES alésage, es arbre) | cote maxi − nominale | +0,021 |
+| Écart inférieur (EI alésage, ei arbre) | cote mini − nominale | 0 |
+| Cote maxi / mini | nominale + écart | 25,021 / 25,000 |
+| Tolérance (IT) | cote maxi − cote mini | 0,021 mm = 21 µm |
+
+> À retenir : ==MAJUSCULES pour l'alésage (le trou), minuscules pour l'arbre== (ce qui rentre dedans). Valable pour les lettres ISO (H7, g6) et pour les écarts (ES, ei).
+
+## Croiser les cotes mini et maxi
+Un **ajustement**, c'est un arbre monté dans un alésage. Pour savoir ce qui se passe, on **croise** les cotes :
+$$ Jeu maxi = Alésage maxi − Arbre mini $$
+$$ Jeu mini = Alésage mini − Arbre maxi $$
+Un « jeu » négatif est un **serrage**.
+
+| Résultat | Type d'ajustement | Montage |
+|---|---|---|
+| Jmini ≥ 0 (donc Jmaxi > 0) | **avec jeu** | à la main : ça glisse ou ça tourne |
+| Jmaxi ≤ 0 (donc Jmini < 0) | **avec serrage** | à la presse, ou à chaud (frettage) |
+| Jmini < 0 < Jmaxi | **incertain** | au maillet : selon les pièces, jeu ou léger serrage |
+
+> Astuce : pour ne pas se tromper, imagine le **pire cas** : le plus gros trou avec le plus petit arbre donne le jeu le plus grand ; le plus petit trou avec le plus gros arbre donne le jeu le plus petit (ou le serrage le plus fort).
+
+La **tolérance de l'ajustement** = Jmaxi − Jmini = IT alésage + IT arbre. Plus on serre les tolérances des pièces, plus l'ajustement est précis… et cher.
+
+## Exemple corrigé : Ø25 H7/g6
+- Alésage Ø25 H7 : **25,000 à 25,021** (ES = +21 µm, EI = 0).
+- Arbre Ø25 g6 : **24,980 à 24,993** (es = −7 µm, ei = −20 µm).
+- Jeu maxi = 25,021 − 24,980 = **0,041 mm**.
+- Jeu mini = 25,000 − 24,993 = **0,007 mm** (positif).
+- Les deux jeux sont positifs : ajustement **avec jeu**, glissant juste. Tolérance de l'ajustement = 41 − 7 = 34 µm = 21 + 13 ✔.
+
+[[simu:ajustement]]
+
+## Le système ISO (ex. H7/g6)
+- La **lettre** place la zone de tolérance par rapport à la cote nominale : **H** = alésage dont la cote mini est la nominale (EI = 0) ; **h** = arbre dont la cote maxi est la nominale (es = 0).
+- Arbres **a à g** : plus petits que la nominale (jeu). Arbres **k à z** : plus gros (serrage ou incertain). **js** : centré.
+- Le **chiffre** est la **qualité** (IT) : plus il est petit, plus c'est précis. IT6-IT7 = rectification ou alésage soigné, IT8-IT9 = tournage soigné, IT11 = usinage courant.
+- **Alésage normal** (le plus utilisé) : on garde **H** et on choisit la lettre de l'arbre, car il est plus facile d'usiner un arbre à une cote précise qu'un trou.
+
+| Ajustement | Type | Usage |
+|---|---|---|
+| H11/d11 | jeu large | pièces brutes, articulations grossières |
+| H8/e8, H7/f7 | jeu, tournant | paliers lisses, arbres qui tournent |
+| H7/g6 | jeu faible, glissant juste | guidage précis, pignon baladeur |
+| H7/h6 | glissant (jeu mini nul) | centrage démontable |
+| H7/js6, H7/k6 | incertain | moyeu claveté, bague de roulement |
+| H7/m6 | incertain plutôt serré | roulement, goupille de positionnement |
+| H7/n6 | incertain, presque toujours serré | montage à la petite presse |
+| H7/p6, H7/s6 | serrage | frettage, transmission de couple sans clavette |
+
+> Attention : un ajustement H7/k6 n'est **ni** glissant **ni** serré : il est **incertain**. Il faut en général un maillet ou une petite presse, et on ne doit pas compter dessus pour transmettre un couple (c'est la clavette qui le fait).
+
+## Exercices
+? Alésage 30 +0,033/0 et arbre 30 −0,020/−0,041. Jeu, serrage ou incertain ?
+= Jmaxi = 30,033 − 29,959 = 0,074 ; Jmini = 30,000 − 29,980 = 0,020. Les deux sont positifs : **avec jeu**.
+
+? Alésage 40 +0,025/0 et arbre 40 +0,042/+0,026. Jeu, serrage ou incertain ?
+= Jmaxi = 40,025 − 40,026 = −0,001 ; Jmini = 40,000 − 40,042 = −0,042. Les deux sont négatifs : **avec serrage** (de 1 à 42 µm).
+
+? Alésage 25 +0,021/0 et arbre 25 +0,015/+0,002 (k6). Jeu, serrage ou incertain ?
+= Jmaxi = 25,021 − 25,002 = +0,019 ; Jmini = 25,000 − 25,015 = −0,015. Un positif, un négatif : **incertain**.
+
+? Dans H7/g6, lequel est l'alésage ? Lequel est le plus précis ?
+= **H7** (majuscule) est l'alésage, **g6** l'arbre. L'arbre est plus précis (qualité **6** < 7).
+
+? Formule du jeu mini ?
+= Jmini = **alésage mini − arbre maxi**. S'il est négatif, c'est un serrage.
+
+? On veut un pignon qui coulisse sur son arbre avec un minimum de jeu. Quel ajustement ?
+= **H7/g6** (glissant juste), ou H7/h6 si un jeu mini nul est acceptable.
+
+? Tolérance de l'ajustement si l'alésage a IT = 25 µm et l'arbre IT = 16 µm ?
+= Jmaxi − Jmini = 25 + 16 = **41 µm**.
+
+Mots-clés : cotation fonctionnelle, tolérance, ajustement, jeu, serrage, incertain, jeu mini, jeu maxi, cote mini, cote maxi, alésage, arbre, écart supérieur, écart inférieur, ES, EI, es, ei, IT, qualité, ISO 286, H7, g6, h6, k6, p6, alésage normal, frettage, BTS.`
+},
+{
+  id: "bib-dt-chaines-cotes", matiere: "Dessin technique", categorie: "Cotation et tolérances",
+  titre: "Cotation fonctionnelle (2) : chaînes de cotes",
+  contenu: `## L'idée
+Dans un mécanisme, un **jeu** (ou un dépassement, un serrage) dépend de **plusieurs pièces mises bout à bout**. Ce jeu est la **condition fonctionnelle** (notée J, Ja…). Une **chaîne de cotes** relie cette condition aux cotes des pièces : elle dit **quelles cotes il faut tolérancer, et de combien**.
+
+> À retenir : ==la condition fonctionnelle n'est jamais cotée sur une pièce==. Elle résulte des cotes des pièces qui forment la chaîne.
+
+## La méthode (comme en BTS)
+1. **Repérer la condition** J : un vecteur entre deux surfaces de pièces différentes (sens conventionnel : vers la droite ou vers le haut = positif).
+2. **Partir de l'origine** du vecteur J, passer de pièce en pièce **par les surfaces de contact** (surfaces d'appui) jusqu'à revenir à l'extrémité de J.
+3. Sur chaque pièce traversée, on trace **une seule cote** : celle qui relie ses deux surfaces de contact. C'est la **cote fonctionnelle** de la pièce.
+4. Écrire l'**équation de projection** : J = somme des cotes dans le sens de J − somme des cotes en sens contraire.
+5. Calculer les deux pires cas :
+$$ Jmaxi = Σ cotes positives maxi − Σ cotes négatives mini $$
+$$ Jmini = Σ cotes positives mini − Σ cotes négatives maxi $$
+6. Vérifier : la **tolérance** de J est la **somme des tolérances** de toutes les cotes de la chaîne :
+$$ IT(J) = Σ IT(cotes) $$
+
+> Astuce : ==la chaîne la plus courte est la meilleure==. Moins il y a de pièces dans la chaîne, plus chaque cote peut avoir une tolérance large, donc moins c'est cher.
+
+> Attention : une pièce ne doit apparaître **qu'une fois** dans la chaîne. Si elle apparaît deux fois, la chaîne est mal tracée (on n'est pas passé par les bonnes surfaces de contact).
+
+## Exemple corrigé : deux bagues dans un carter
+Un carter a un logement de longueur A. On y empile deux bagues B et C. Il faut un jeu axial J entre **0,1 et 0,5 mm** pour que ça ne bloque pas à chaud.
+- Chaîne : J = A − B − C (A va dans le sens de J, B et C en sens contraire).
+- Cotes : A = 40,3 ± 0,1 ; B = 20 ± 0,05 ; C = 20 ± 0,05.
+- Jmaxi = Amaxi − Bmini − Cmini = 40,4 − 19,95 − 19,95 = **0,50 mm** ✔
+- Jmini = Amini − Bmaxi − Cmaxi = 40,2 − 20,05 − 20,05 = **0,10 mm** ✔
+- Vérification : IT(J) = 0,4 = IT(A) + IT(B) + IT(C) = 0,2 + 0,1 + 0,1 ✔
+
+[[simu:chaine]]
+
+## Répartir les tolérances (problème inverse)
+Souvent, on connaît J (exigence du cahier des charges) et on cherche les tolérances des pièces :
+1. IT(J) = Jmaxi − Jmini : c'est le « budget » de tolérance.
+2. On le **partage** entre les cotes, en donnant plus aux cotes difficiles à réaliser (grandes cotes, pièces moulées) et moins aux cotes faciles (épaisseur rectifiée, bague achetée).
+3. On fixe la **cote nominale** de la dernière pièce (cote « de bouclage ») pour retomber exactement sur Jmini et Jmaxi.
+
+> Note : la méthode « pire des cas » (aux limites) garantit le montage à 100 %. En grande série, on utilise parfois la **méthode statistique** : IT(J) = √(Σ IT²), qui autorise des tolérances plus larges en acceptant un tout petit risque.
+
+## Exercices
+? Condition J = A − B. A = 50 ± 0,1 ; B = 49,8 ± 0,05. Jmaxi et Jmini ?
+= Jmaxi = 50,1 − 49,75 = **0,35** ; Jmini = 49,9 − 49,85 = **0,05**. IT(J) = 0,3 = 0,2 + 0,1 ✔.
+
+? Combien de cotes une pièce peut-elle avoir dans une même chaîne de cotes ?
+= **Une seule** : celle entre ses deux surfaces de contact.
+
+? Pourquoi cherche-t-on la chaîne de cotes la plus courte ?
+= Parce que IT(J) = **somme** des IT : moins il y a de cotes, plus chacune peut être **large**, donc moins chère à fabriquer.
+
+? J = A − B − C doit être entre 0,2 et 0,6. B = C = 15 ± 0,05. Quelle cote A ?
+= IT(J) = 0,4 ; il reste 0,4 − 0,1 − 0,1 = 0,2 pour A, donc A = x ± 0,1. Jmini = (x − 0,1) − 15,05 − 15,05 = 0,2 → x = **30,4**. A = **30,4 ± 0,1**.
+
+? La condition fonctionnelle J se trouve-t-elle cotée sur une pièce ?
+= **Non** : elle résulte des cotes des pièces de la chaîne.
+
+Mots-clés : cotation fonctionnelle, chaîne de cotes, condition fonctionnelle, jeu axial, vecteur cote, surface d'appui, surface terminale, cote fonctionnelle, équation de projection, Jmaxi, Jmini, IT, répartition des tolérances, cote de bouclage, pire des cas, méthode statistique, BTS.`
+},
+{
   id: "bib-dt-etats-surface", matiere: "Dessin technique", categorie: "Cotation et tolérances",
   titre: "États de surface",
   contenu: `## Le critère Ra
