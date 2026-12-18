@@ -845,6 +845,90 @@
       }
       dessine();
     },
+
+    /* ---------- Cercle trigonométrique ---------- */
+    trigo(racine) {
+      const { svg, ctrl, res } = cadre(racine, "Cercle trigonométrique", "Fais tourner le point rouge sur le cercle : cos est l'ombre sur l'axe horizontal, sin sur l'axe vertical.");
+      svg.setAttribute("viewBox", "0 0 340 230");
+      let a = Math.PI / 6;
+      const cx = 115, cy = 115, R = 90;
+      const cA = curseur(ctrl, { nom: "Angle", min: 0, max: 360, pas: 1, val: 30, unite: "°" }, () => { a = (cA.get() * Math.PI) / 180; dessine(); });
+      function dessine() {
+        svg.innerHTML = "";
+        const ink = css("--ink"), mu = css("--muted"), c = Math.cos(a), s = Math.sin(a), px = cx + R * c, py = cy - R * s;
+        el("line", { x1: cx - R - 14, y1: cy, x2: cx + R + 14, y2: cy, stroke: mu }, svg);
+        el("line", { x1: cx, y1: cy + R + 14, x2: cx, y2: cy - R - 14, stroke: mu }, svg);
+        el("circle", { cx, cy, r: R, fill: "none", stroke: ink, "stroke-width": 1.5 }, svg);
+        const deg = ((a * 180) / Math.PI) % 360, grand = deg > 180 ? 1 : 0;
+        if (deg > 0.5) el("path", { d: `M${cx + 24} ${cy} A24 24 0 ${grand} 0 ${cx + 24 * c} ${cy - 24 * s}`, fill: "none", stroke: "#8a5cc2", "stroke-width": 2 }, svg);
+        el("line", { x1: cx, y1: cy, x2: px, y2: py, stroke: ink, "stroke-width": 2 }, svg);
+        el("line", { x1: cx, y1: cy, x2: px, y2: cy, stroke: "#3a4fb0", "stroke-width": 4 }, svg);
+        el("line", { x1: px, y1: cy, x2: px, y2: py, stroke: "#2f8f6b", "stroke-width": 4 }, svg);
+        el("text", { x: cx + (R * c) / 2, y: cy + (s >= 0 ? 16 : -8), "font-size": 11, "text-anchor": "middle", fill: "#3a4fb0" }, svg).textContent = "cos";
+        el("text", { x: px + (c >= 0 ? 6 : -6), y: cy - (R * s) / 2 + 4, "font-size": 11, "text-anchor": c >= 0 ? "start" : "end", fill: "#2f8f6b" }, svg).textContent = "sin";
+        const g = el("g", {}, svg);
+        el("circle", { cx: px, cy: py, r: 8, fill: "#d6455d" }, g);
+        el("circle", { cx: px, cy: py, r: 20, fill: "transparent" }, g);
+        glisser(svg, g, (p) => { a = Math.atan2(cy - p.y, p.x - cx); if (a < 0) a += 2 * Math.PI; cA.set(Math.round((a * 180) / Math.PI)); dessine(); });
+        // la sinusoïde déroulée à droite
+        const x0 = 225, w = 105, sx = (t) => x0 + (t / (2 * Math.PI)) * w;
+        el("line", { x1: x0, y1: cy, x2: x0 + w, y2: cy, stroke: mu }, svg);
+        let d = ""; for (let k = 0; k <= 60; k++) { const t = (k / 60) * 2 * Math.PI; d += (k ? "L" : "M") + sx(t).toFixed(1) + " " + (cy - R * Math.sin(t)).toFixed(1); }
+        el("path", { d, fill: "none", stroke: "#2f8f6b", "stroke-width": 1.5, opacity: 0.6 }, svg);
+        el("line", { x1: px, y1: py, x2: sx(a), y2: py, stroke: "#2f8f6b", "stroke-dasharray": "3 3" }, svg);
+        el("circle", { cx: sx(a), cy: py, r: 4, fill: "#2f8f6b" }, svg);
+        el("text", { x: x0 + w, y: cy + 14, "font-size": 10, "text-anchor": "end", fill: mu }, svg).textContent = "2π";
+        resultats(res, [
+          ["Angle", fmt(deg, 0) + " ° = " + fmt(a, 3) + " rad"],
+          ["cos", fmt(c, 3)],
+          ["sin", fmt(s, 3)],
+          ["tan", Math.abs(c) < 1e-3 ? "infinie" : fmt(s / c, 3)],
+          ["cos² + sin²", fmt(c * c + s * s, 3)],
+        ]);
+      }
+      dessine();
+    },
+
+    /* ---------- Dérivée = pente de la tangente ---------- */
+    derivee(racine) {
+      const { svg, ctrl, res } = cadre(racine, "Dérivée : la pente de la tangente", "Fais glisser le point sur la courbe : la tangente suit, et sa pente est la dérivée.");
+      svg.setAttribute("viewBox", "0 0 340 220");
+      const F = [
+        { nom: "x²", f: (x) => x * x, d: (x) => 2 * x, a: -2.5, b: 2.5, lo: -1, hi: 6.5, fp: "2x" },
+        { nom: "x³ − 3x", f: (x) => x ** 3 - 3 * x, d: (x) => 3 * x * x - 3, a: -2.3, b: 2.3, lo: -5, hi: 5, fp: "3x² − 3" },
+        { nom: "sin x", f: Math.sin, d: Math.cos, a: 0, b: 2 * Math.PI, lo: -1.4, hi: 1.4, fp: "cos x" },
+        { nom: "eˣ", f: Math.exp, d: Math.exp, a: -2, b: 2, lo: -0.5, hi: 7.5, fp: "eˣ" },
+      ];
+      const cF = choix(ctrl, "Fonction", F.map((o) => "f(x) = " + o.nom), () => { x = (F[cF.get()].a + F[cF.get()].b) / 2 + 0.6; dessine(); });
+      let x = 1;
+      const X0 = 30, X1 = 320, Y0 = 200, Y1 = 14;
+      function dessine() {
+        svg.innerHTML = "";
+        const o = F[cF.get()], X = (v) => X0 + ((v - o.a) / (o.b - o.a)) * (X1 - X0), Y = (v) => Y0 - ((v - o.lo) / (o.hi - o.lo)) * (Y0 - Y1);
+        x = clamp(x, o.a, o.b);
+        const mu = css("--muted");
+        if (o.lo < 0 && o.hi > 0) el("line", { x1: X0, y1: Y(0), x2: X1, y2: Y(0), stroke: mu }, svg);
+        if (o.a < 0 && o.b > 0) el("line", { x1: X(0), y1: Y0, x2: X(0), y2: Y1, stroke: mu }, svg);
+        let d = ""; for (let k = 0; k <= 120; k++) { const v = o.a + ((o.b - o.a) * k) / 120; d += (k ? "L" : "M") + X(v).toFixed(1) + " " + clamp(Y(o.f(v)), -50, 270).toFixed(1); }
+        el("path", { d, fill: "none", stroke: "#3a4fb0", "stroke-width": 2.5 }, svg);
+        const y = o.f(x), p = o.d(x), h = (o.b - o.a) / 4;
+        el("line", { x1: X(x - h), y1: Y(y - p * h), x2: X(x + h), y2: Y(y + p * h), stroke: "#e8693a", "stroke-width": 2.5 }, svg);
+        // petit triangle de pente : on avance de 1, on monte de f'(x)
+        const u = (o.b - o.a) / 8;
+        el("path", { d: `M${X(x)} ${Y(y)} H${X(x + u)} V${Y(y + p * u)}`, fill: "none", stroke: "#2f8f6b", "stroke-width": 1.5, "stroke-dasharray": "3 2" }, svg);
+        const g = el("g", {}, svg);
+        el("circle", { cx: X(x), cy: Y(y), r: 7, fill: "#d6455d" }, g);
+        el("circle", { cx: X(x), cy: Y(y), r: 20, fill: "transparent" }, g);
+        glisser(svg, g, (q) => { x = o.a + ((q.x - X0) / (X1 - X0)) * (o.b - o.a); dessine(); });
+        resultats(res, [
+          ["x", fmt(x, 2)],
+          ["f(x) = " + o.nom, fmt(y, 3)],
+          ["Pente f'(x) = " + o.fp, fmt(p, 3)],
+          ["La fonction", Math.abs(p) < 0.05 ? "est à plat : extremum possible" : p > 0 ? "monte" : "descend"],
+        ]);
+      }
+      dessine();
+    },
   };
 
   window.Simu = {
